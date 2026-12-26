@@ -70,7 +70,7 @@
     <section class="card">
       <h2>Software library · public releases</h2>
       <p class="muted">Save a draft, upload a compiled EXE, MSI or distribution ZIP (up to 25 MiB), or attach an existing R2 package, then explicitly publish it as a free public download. Do not upload source code or paid-only packages. Licensing is separate.</p>
-      <div class="row"><button type="button" id="catalogLoad">Load products</button><button class="sec" type="button" id="catalogNew">New product</button><a href="https://aethexflow.online/software" target="_blank" rel="noopener">Open public catalog</a></div>
+      <div class="row"><button type="button" id="catalogLoad">Load products</button><button class="sec" type="button" id="catalogNew">New product</button><a href="/software" data-public-path="/software" target="_blank" rel="noopener">Open public catalog</a></div>
       <div id="catalogList" class="catalog-list"></div>
       <form id="catalogForm" class="catalog-form">
        <label>SKU <input id="catalogSku" required pattern="[a-z0-9][a-z0-9-]{1,59}" placeholder="pdf-studio"></label>
@@ -88,7 +88,7 @@
     <div class="card">
       <h2>Aethi release channel</h2>
       <p class="muted">Publish a signed runtime bundle using release_owner.py. Existing compatible launchers check on startup. Signing private keys never belong in the browser or Worker.</p>
-      <a href="https://aethexflow.online/api/v1/aethi/releases/current" target="_blank" rel="noopener">Inspect current published release</a>
+      <a href="/api/v1/aethi/releases/current" data-public-path="/api/v1/aethi/releases/current" target="_blank" rel="noopener">Inspect current published release</a>
     </div>
     <div class="card">
       <h2><code>scripts/</code> Folder (Hot-Toggleable Hooks)</h2>

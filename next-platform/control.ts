@@ -65,6 +65,13 @@ export default {
    if(isOwner&&p==='/owner-auth/login')return await ownerLogin(r,base);
    if(p==='/desk/chat'||p==='/commands')return Response.redirect(u.origin+'/chat',302);
    if(p.startsWith('/api/desk/')||p.startsWith('/api/admin/')||p.startsWith('/api/team/')||p.startsWith('/api/private/')||p.startsWith('/api/staff/'))return json({ok:false,error:'Use the current workspace API'},404);
+   if(!isOwner&&(p==='/sitemap.xml'||p==='/robots.txt')&&['GET','HEAD'].includes(r.method)){
+    const asset=await base.ASSETS.fetch(new Request(u,{method:'GET'}));
+    if(!asset.ok)return asset;
+    const body=(await asset.text()).replaceAll('{{PUBLIC_ORIGIN}}',u.origin);
+    const h=new Headers(asset.headers);for(const k of ['content-length','content-encoding','etag'])h.delete(k);h.set('cache-control','public, max-age=300');
+    return new Response(r.method==='HEAD'?null:body,{status:asset.status,headers:h});
+   }
    const cfg=await settings(base),e:any={...base,...cfg,AFX_OWNER_MODE:isOwner?'true':'false',SITE_URL:isOwner?base.NEXT_PUBLIC_URL: u.origin};
    e.BLOCK_AUTOMATION=bind(automation,e);e.BLOCK_VIDEO_PLAN=bind(video,e);
    // Never trust an incoming owner header on either hostname.

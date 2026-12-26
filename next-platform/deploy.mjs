@@ -4,6 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
+import {configuredDomains,workerOrigin,assertDomainsUnassigned,sitemapTemplate,robotsTemplate,ownerLinks} from './domain-config.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),dir=path.join(root,'next-platform'),gen=path.join(dir,'.generated');
 if(existsSync(path.join(root,'.env')))process.loadEnvFile(path.join(root,'.env'));
 const check=process.argv.includes('--check'),env=process.env;
@@ -18,9 +19,7 @@ const old=new Set(['aethexflow_admin_db','bd4785f5-ad95-4753-96bb-d1eb2b5e2bf7',
 if(['NEXT_D1_ID','NEXT_D1_NAME','NEXT_KV_ID','NEXT_R2_BUCKET'].some(k=>old.has(String(env[k]||"").toLowerCase())))throw Error('Legacy resources are forbidden');
 if(!check&&(env.NEXT_RATE_SECRET.length<32||env.NEXT_ADMIN_KEY.length<32||env.OWNER_PASSWORD.length<8))throw Error('Configure strong internal secrets and owner password of at least 8 characters');
 if(!check&&env.WRANGLER_CI_OVERRIDE_NAME)throw Error('Use the isolated GitHub manual deploy or npm run deploy locally; do not deploy this multi-worker project through a connected legacy Worker Build');
-const domains={frontend:env.NEXT_PUBLIC_DOMAIN,admin:env.NEXT_OWNER_DOMAIN};
-if(Boolean(domains.frontend)!==Boolean(domains.admin)||domains.frontend===domains.admin&&domains.frontend)throw Error('Supply two distinct custom domains or omit both');
-for(const d of Object.values(domains))if(d&&(!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(d)||['aethexflow.online','www.aethexflow.online','admin.aethexflow.online','live.aethexflow.online','license.aethexflow.online'].includes(d.toLowerCase())))throw Error('Use new, unused domain names');
+const {requested,custom:domains}=configuredDomains(env);
 const wrangler=path.join(root,'platform/node_modules/wrangler/bin/wrangler.js');
 if(!existsSync(wrangler))throw Error('Install pinned dependencies first: npm --prefix platform install');
 const mediaDeploy=env.NEXT_DEPLOY_MEDIA==='true';
@@ -39,9 +38,11 @@ const ownerHTML=path.join(gen,'admin-public/index.html');
 await writeFile(ownerHTML,(await readFile(ownerHTML,'utf8')).replace('<head>','<head><meta name="afx-owner" content="1"><meta name="robots" content="noindex,nofollow">').replace('<body>','<body><a href="/owner-panel/" style="position:fixed;right:12px;bottom:12px;z-index:99999;background:#b21d40;color:white;padding:10px;border-radius:8px">Owner settings</a>'));
 await writeFile(path.join(gen,'admin-public/robots.txt'),'User-agent: *\nDisallow: /\n');
 await rm(path.join(gen,'admin-public/afx-sw.js'),{force:true});
-if(domains.frontend)for(const file of ['index.html','sitemap.xml','robots.txt']){const p=path.join(gen,'frontend-public',file);await writeFile(p,(await readFile(p,'utf8')).replaceAll('https://aethexflow.online','https://'+domains.frontend));}
+for(const [file,template] of [['sitemap.xml',sitemapTemplate],['robots.txt',robotsTemplate]]){
+ const p=path.join(gen,'frontend-public',file);await writeFile(p,template(await readFile(p,'utf8')));
+}
 for(const role of ['frontend','admin']){
- const vars={ROLE:role,APP_VERSION:'2.8.0',...(domains.frontend?{NEXT_PUBLIC_URL:'https://'+domains.frontend}:{})};
+ const vars={ROLE:role,APP_VERSION:'2.8.0',NEXT_PUBLIC_URL:domains.frontend?'https://'+domains.frontend:''};
  const c={name:names[role],main:'../control.ts',compatibility_date:'2026-11-01',compatibility_flags:['nodejs_compat'],keep_vars:true,workers_dev:!domains[role],preview_urls:false,...(domains[role]?{routes:[{pattern:domains[role],custom_domain:true}]}:{}),assets:{directory:'./'+role+'-public',binding:'ASSETS',run_worker_first:true,not_found_handling:'single-page-application'},vars,d1_databases:[{binding:'DB',database_id:env.NEXT_D1_ID||'00000000-0000-4000-8000-000000000001',database_name:env.NEXT_D1_NAME||'aethexflow-next-check'}],kv_namespaces:[{binding:'BLOCK_CACHE',id:env.NEXT_KV_ID||'00000000000000000000000000000001'}],r2_buckets:[{binding:'ASSETS_BUCKET',bucket_name:env.NEXT_R2_BUCKET||'aethexflow-next-check'}],ai:{binding:'WORKERS_AI'},...(role==='frontend'?{triggers:{crons:['17 * * * *']}}:{})};
  if(env.NEXT_COMPATIBLE_SERVICE){if(!env.NEXT_COMPATIBLE_SERVICE.startsWith('aethexflow-next-'))throw Error('Use a separate compatible model service');c.services=[{binding:'COMPATIBLE_AI',service:env.NEXT_COMPATIBLE_SERVICE}];}
  if(mediaName)(c.services ||= []).push({binding:'BLOCK_MEDIA',service:mediaName});
@@ -55,6 +56,27 @@ if(mediaDeploy){
 }
 
 if(check){const roles=process.argv.includes('--media-only')?(mediaDeploy?['media']:[]):[...(mediaDeploy?['media']:[]),'frontend','admin'];if(!roles.length)throw Error('Enable NEXT_DEPLOY_MEDIA for media verification');for(const role of roles)run('deploy','--dry-run','--outdir',path.join(gen,role+'-bundle'),'--config',cfg(role));process.exit(0);}
+// Do not take over an existing legacy Worker mapping implicitly.
+if(Object.values(domains).some(Boolean)&&env.CLOUDFLARE_API_TOKEN&&env.CLOUDFLARE_ACCOUNT_ID){
+ const existing=[];
+ for(let page=1;;page++){
+  const r=await fetch('https://api.cloudflare.com/client/v4/accounts/'+encodeURIComponent(env.CLOUDFLARE_ACCOUNT_ID)+'/workers/domains?page='+page+'&per_page=100',{headers:{Authorization:'Bearer '+env.CLOUDFLARE_API_TOKEN},signal:AbortSignal.timeout(15000)});
+  const data=await r.json();
+  if(!r.ok||!data.success||!Array.isArray(data.result))throw Error('Cannot safely check existing Cloudflare custom-domain mappings (HTTP '+r.status+')');
+  existing.push(...data.result);
+  if(data.result.length<100||(data.result_info?.total_pages!=null&&page>=data.result_info.total_pages)||(data.result_info?.total_count!=null&&existing.length>=data.result_info.total_count))break;
+ }
+ assertDomainsUnassigned(domains,names,existing);
+}
+function deployOrigin(role){
+ if(domains[role]){run('deploy','--config',cfg(role));return 'https://'+domains[role];}
+ const r=spawnSync(process.execPath,[wrangler,'deploy','--config',cfg(role)],{cwd:dir,stdio:['inherit','pipe','pipe'],encoding:'utf8',env:commandEnv});
+ process.stdout.write(r.stdout||'');process.stderr.write(r.stderr||'');
+ if(r.error)throw r.error;if(r.status!==0)throw Error('Wrangler deploy failed: '+role);
+ const origin=workerOrigin((r.stdout||'')+'\n'+(r.stderr||''),names[role]);
+ if(requested[role]&&new URL(origin).hostname!==requested[role])console.warn('Using the actual Cloudflare Worker URL for '+role+': '+origin);
+ return origin;
+}
 const info=spawnSync(process.execPath,[wrangler,'d1','info',env.NEXT_D1_NAME,'--json','--config',cfg('admin')],{cwd:dir,encoding:'utf8',env:commandEnv});
 if(info.error||info.status!==0)throw Error('Cannot verify target D1 database before deployment.');
 let database;try{database=JSON.parse(info.stdout);}catch{throw Error('Invalid D1 info response; no deployment performed.');}
@@ -66,11 +88,33 @@ for(const f of ['desk.sql','browser-presentation.sql'])run('d1','execute',env.NE
 run('d1','execute',env.NEXT_D1_NAME,'--remote','--file',path.join(root,'AethexFlow_D1_Recipes.sql'),'--config',cfg('admin'));
 if(mediaDeploy)run('deploy','--config',cfg('media'));
 const tmp=await mkdtemp(path.join(os.tmpdir(),'afx-next-secrets-'));
+const origins={};
 try{
- for(const role of ['admin','frontend']){
-  run('deploy','--config',cfg(role));
+ for(const role of ['frontend','admin']){
+  if(role==='admin'){
+   const c=JSON.parse(await readFile(cfg(role),'utf8'));c.vars.NEXT_PUBLIC_URL=origins.frontend;await writeFile(cfg(role),JSON.stringify(c,null,2));
+   const panel=path.join(gen,'admin-public/owner-panel/index.html');await writeFile(panel,ownerLinks(await readFile(panel,'utf8'),origins.frontend));
+  }
+  origins[role]=deployOrigin(role);
   const secrets={AF_RATE_SECRET:env.NEXT_RATE_SECRET,AF_CHAT_HISTORY_SECRET:env.NEXT_RATE_SECRET,...(role==='admin'?{OWNER_PASSWORD:env.OWNER_PASSWORD,ADMIN_API_KEY:env.NEXT_ADMIN_KEY}:{}),...(env.NEXT_COMPATIBLE_API_KEY?{AF_COMPATIBLE_API_KEY:env.NEXT_COMPATIBLE_API_KEY}:{})};
   const f=path.join(tmp,role+'.json');await writeFile(f,JSON.stringify(secrets),{mode:0o600});run('secret','bulk',f,'--config',cfg(role));
  }
 }finally{await rm(tmp,{recursive:true,force:true});}
-console.log('Isolated Worker deployment commands completed. Verify the live endpoints and configure models in the owner panel.');
+console.log('Isolated Worker deployment commands completed.');
+async function smoke(origin,route,validate,label){
+ for(let attempt=1;attempt<=3;attempt++){
+  try{
+   const r=await fetch(origin+route,{redirect:'manual',signal:AbortSignal.timeout(15000)});
+   if(await validate(r)){console.log('Live verified: '+label+' '+origin+route);return;}
+   console.warn('Live check '+label+' returned HTTP '+r.status);
+  }catch{console.warn('Live check '+label+' could not connect');}
+  if(attempt<3)await new Promise(resolve=>setTimeout(resolve,5000));
+ }
+ throw Error('Deployment commands completed, but live verification failed: '+label);
+}
+await smoke(origins.frontend,'/api/v1/health',async r=>r.ok&&(await r.json()).ok===true,'public DB health');
+await smoke(origins.frontend,'/owner-panel/',r=>r.status===404,'public owner route blocked');
+await smoke(origins.admin,'/owner-panel/',r=>r.status===303&&new URL(r.headers.get('location')||'/',origins.admin).href===origins.admin+'/owner-auth/login','owner password gate');
+await smoke(origins.admin,'/owner-auth/login',async r=>r.ok&&(await r.text()).includes('name=password'),'owner login page');
+console.log('Public: '+origins.frontend+'\nOwner: '+origins.admin);
+

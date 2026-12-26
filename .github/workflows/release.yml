@@ -67,8 +67,8 @@ jobs:
       NEXT_D1_ID: ${{ vars.NEXT_D1_ID }}
       NEXT_KV_ID: ${{ vars.NEXT_KV_ID }}
       NEXT_R2_BUCKET: ${{ vars.NEXT_R2_BUCKET }}
-      NEXT_PUBLIC_DOMAIN: ${{ vars.NEXT_PUBLIC_DOMAIN }}
-      NEXT_OWNER_DOMAIN: ${{ vars.NEXT_OWNER_DOMAIN }}
+      NEXT_PUBLIC_DOMAIN: ${{ vars.NEXT_PUBLIC_DOMAIN || secrets.NEXT_PUBLIC_DOMAIN }}
+      NEXT_OWNER_DOMAIN: ${{ vars.NEXT_OWNER_DOMAIN || secrets.NEXT_OWNER_DOMAIN }}
       OWNER_PASSWORD: ${{ secrets.OWNER_PASSWORD }}
       NEXT_RATE_SECRET: ${{ secrets.NEXT_RATE_SECRET }}
       NEXT_ADMIN_KEY: ${{ secrets.NEXT_ADMIN_KEY }}
