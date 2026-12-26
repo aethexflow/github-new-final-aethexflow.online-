@@ -1,9 +1,9 @@
 name: AethexFlow isolated CI and manual deploy
 on:
   push:
-    branches: [aethexflow-next-isolated]
+    branches: [main, aethexflow-next-isolated]
   pull_request:
-    branches: [aethexflow-next-isolated]
+    branches: [main, aethexflow-next-isolated]
   workflow_dispatch:
     inputs:
       deploy:
@@ -36,7 +36,7 @@ jobs:
           AETHI_TEST_CHROMIUM: google-chrome
         run: node platform/scripts/check-workflow-ui.mjs
   deploy:
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/aethexflow-next-isolated'
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
     needs: check
     environment: next-production
     runs-on: ubuntu-latest
@@ -63,7 +63,7 @@ jobs:
       - run: npm --prefix platform install
       - run: npm run deploy
   build-aethi:
-    if: github.ref == 'refs/heads/aethexflow-next-isolated' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build_aethi))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build_aethi))
     needs: check
     runs-on: windows-latest
     defaults:

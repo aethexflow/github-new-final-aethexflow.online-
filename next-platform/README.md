@@ -1,5 +1,5 @@
 # AethexFlow isolated edition
-This branch reuses `platform/gateway/public`, the existing signed desktop protocol, gateway modules, owner catalog and R2/D1 release mechanisms. The main production branch is unchanged.
+This branch reuses `platform/gateway/public`, the existing signed desktop protocol, gateway modules, owner catalog and R2/D1 release mechanisms. The final isolated edition is now the canonical main branch. The old gateway source is preserved in `legacy-main-backup-2026-12-27`; its deployed resources are not changed by this branch.
  
 1. Create **new** private D1, KV and R2 resources. Set NEXT_D1_ID, NEXT_D1_NAME, NEXT_KV_ID, NEXT_R2_BUCKET. Set distinct NEXT_PUBLIC_DOMAIN and NEXT_OWNER_DOMAIN, or use separate Workers.dev hostnames.
 2. Store OWNER_PASSWORD (owner-selected temporary password), NEXT_ADMIN_KEY (random 32+ characters) and NEXT_RATE_SECRET (independent random 32+ characters) in the isolated deployment environment, never Git. Scope Cloudflare credentials to the new resources. Optional NEXT_COMPATIBLE_SERVICE / NEXT_MEDIA_SERVICE are separately deployed bindings. Set AETHI_RELEASE_PUBLIC_KEY in the private owner settings, using the existing owner public key.
