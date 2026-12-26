@@ -1,0 +1,3 @@
+'use strict';
+// Only runs on the AethexFlow chat route. Never clicks Send or changes account state.
+(async()=>{for(let i=0;i<90;i++){const input=document.getElementById('chatPrompt');if(input instanceof HTMLTextAreaElement){let result;try{result=await chrome.runtime.sendMessage({type:'take-draft'});}catch{return;}if(result?.ok&&typeof result.text==='string'){input.value+=(input.value?'\n\n':'')+result.text;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();const s=document.getElementById('chatStatus');if(s)s.textContent='Browser draft inserted. Review it before sending.';return;}}await new Promise(r=>setTimeout(r,1000));}})();

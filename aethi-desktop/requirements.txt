@@ -1,0 +1,3 @@
+# Core signed gateway and local Model Hub transport
+requests>=2.31
+cryptography>=41

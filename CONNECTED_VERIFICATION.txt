@@ -1,0 +1,21 @@
+AETHEXFLOW 2.6.0 / AETHI 1.7.0
+PASS: schema idempotence, Worker imports, mock SSE, basic provider capabilities,
+      MCP listing, D1 rate limiting, browser JS syntax and distribution exclusions.
+PASS: actual account sessions, one-use pairing, signed Python request/claim,
+      account isolation, replay rejection, existing local inference bridge.
+PASS: real attachment extraction and model-binding request, mock model response.
+PASS: end-to-end with in-memory SQLite D1 adapter and model fixture:
+      distinct encrypted registry and profile copies decrypted to identical
+      exact generated steps, including a complete Python source file;
+      signed device executes five real file/extension operations;
+      source verified to run in test, actual report and ZIP inspected,
+      actual extension console and consented output preview received;
+      unauthorized account refused; saved recipe creates a new reviewed draft.
+LIMIT: Chromium executable is absent in this environment; browser interaction
+       test could not run here. JavaScript syntax checks passed.
+LIMIT: Actual Cloudflare deployment and actual configured model inference not
+       performed. No Windows EXE binary built; use included BUILD_AETHI.cmd.
+       Windows UI automation, screenshot relay and owner build/deploy live
+       behavior require local Windows/Cloudflare acceptance testing.
+       Optional owner tool adapter wraps existing original code; adapter
+       registration and source compilation checked, not remote deployment.

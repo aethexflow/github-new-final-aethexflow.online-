@@ -1,0 +1,4 @@
+# YouTube audit
+Sidebar → YouTube audit. Public channel data uses the official YouTube Data API v3 with up to 50 recent uploads, three API requests and a 15-minute KV cache. Set a restricted YouTube Data API key as the gateway Worker secret `YOUTUBE_API_KEY` (or GitHub production secret for setup deployment). Live mode requires a signed-in AethexFlow account. Private analytics CSV can be imported without a key or cloud upload. Public API results do not provide private CTR, retention or revenue. No channel credentials are requested. The tool accepts a handle, channel URL or UC ID; no owner channel is hardcoded.
+
+PDF export creates a separate, print-only report containing channel summary, review priorities and the full ranked video table. In the browser print dialog select Save as PDF. No report upload or new dependency is required. The printed report is independent of the search filter and scroll viewport.

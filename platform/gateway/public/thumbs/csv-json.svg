@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="csv-json">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6f1435"/><stop offset="1" stop-color="#4e2447"/></linearGradient><pattern id="p" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#fff" stroke-opacity=".10"/></pattern></defs>
+<rect width="640" height="360" rx="32" fill="url(#g)"/><rect width="640" height="360" fill="url(#p)"/>
+<circle cx="490" cy="60" r="144" fill="#fff" opacity=".055"/><circle cx="80" cy="340" r="160" fill="#fff" opacity=".04"/>
+<rect x="44" y="40" width="148" height="24" rx="12" fill="#fff" opacity=".18"/>
+<rect x="44" y="96" width="276" height="12" rx="6" fill="#fff" opacity=".10"/>
+<rect x="44" y="126" width="196" height="12" rx="6" fill="#fff" opacity=".09"/>
+<rect x="334" y="58" width="248" height="248" rx="60" fill="#fff" opacity=".13" stroke="#fff" stroke-opacity=".2"/>
+<text x="458" y="222" fill="white" text-anchor="middle" font-family="Arial,sans-serif" font-size="108" font-weight="700">CSV</text>
+<rect x="44" y="273" width="212" height="36" rx="18" fill="#fff" opacity=".20"/></svg>

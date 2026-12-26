@@ -1,0 +1,5 @@
+#afHistory:empty{display:none}#afHistory{display:grid;max-height:28vh;overflow:auto;padding:8px;gap:4px;flex-shrink:0}
+#afHistory button,#afSaved button{background:transparent;color:inherit;border:1px solid transparent;border-radius:10px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px;cursor:pointer}
+#afHistory button:hover,#afHistory [aria-current],#afSaved button{background:#bd365319;color:inherit;border-color:#b32f5030}
+#afSaved{background:Canvas;color:CanvasText;border:0;border-radius:22px;padding:25px;width:min(650px,90vw);max-height:80vh;overflow:auto;overflow-wrap:anywhere}#afSaved::backdrop{background:#16112399}
+#afSaved summary{padding:16px 0;cursor:pointer;font-weight:650}#afSaved p{white-space:pre-wrap}#afSaved input{width:100%;padding:12px}

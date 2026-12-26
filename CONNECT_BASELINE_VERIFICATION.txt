@@ -1,0 +1,13 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> aethexflow@2.4.3 check
+> node --experimental-strip-types scripts/check.mjs
+
+PASS: schema idempotence, provider discovery, MCP listing, mock SSE, D1 rate limiting, worker imports, browser JS syntax, source distribution exclusion
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> aethexflow@2.4.3 check:connect
+> node --experimental-strip-types scripts/check-aethi-connect.mjs
+
+PASS: two actual account sessions, one-use grants, signed device authentication/replay rejection, owner-scoped queue, claim and results, revocation.
+PASS: actual Python Gateway enrollment → signed polling → claim → HubAdapter HTTP inference request → signed completion → original browser account result.

@@ -1,0 +1,21 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> aethexflow@2.5.0 check
+> node --experimental-strip-types scripts/check.mjs
+
+PASS: schema idempotence, provider discovery, MCP listing, mock SSE, D1 rate limiting, worker imports, browser JS syntax, source distribution exclusion
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> aethexflow@2.5.0 check:connect
+> node --experimental-strip-types scripts/check-aethi-connect.mjs
+
+PASS: two actual account sessions, one-use grants, signed device authentication/replay rejection, owner-scoped queue, claim and results, revocation.
+PASS: actual Python Gateway enrollment → signed polling → claim → HubAdapter HTTP inference request → signed completion → original browser account result.
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> aethexflow@2.5.0 check:workflow
+> node --experimental-strip-types scripts/check-workflow.mjs
+
+PASS: account-scoped capability registry, AI fixture → validated D1 draft → approve once → signed Python device → four actual file/tool steps → verified text report and ZIP → signed step events → consented output preview. Other account denied.
+
+Browser check: not executed successfully; Chromium wrapper was present but its target binary /usr/lib/chromium/chromium was missing. Optional browser test is supplied.

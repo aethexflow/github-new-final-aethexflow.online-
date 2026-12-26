@@ -1,0 +1,22 @@
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+node_modules/
+.wrangler/
+__pycache__/
+*.pyc
+wrangler.generated.toml
+
+# Never commit release signing private keys
+*.key
+*.pem
+aethi_local_bot/dist/
+aethi_local_bot/build/
+
+# Generated same-origin PDF runtime from pinned npm dependency
+gateway/public/afx/vendor/pdfjs/
+
+# Archived reference source is not part of the active deployable tree.
+/recovery/

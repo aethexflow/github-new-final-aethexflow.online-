@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Aethi Browser Companion",
+  "version": "1.1.0",
+  "description": "Review selected text or visible page content, inspect links, and open an approved draft or destination.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://aethexflow.online/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Aethi Browser Companion"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://aethexflow.online/chat*"
+      ],
+      "js": [
+        "draft.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

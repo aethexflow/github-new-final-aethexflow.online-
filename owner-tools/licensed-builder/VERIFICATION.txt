@@ -1,0 +1,6 @@
+PASS: preserved original 8,192-byte DLL SHA-256 and original source gate SHA-256.
+PASS: synthetic key normalization and fixture verify/consume response, refusal when verification fails.
+PASS: generated launcher prevented real target execution when gate denied and ran the actual target fixture only when gate approved.
+PASS: resource collection, environment-secret exclusion, version resource and PyInstaller spec syntax, refusal for pre-existing mismatched product ID.
+PASS: Python syntax check.
+NOT VERIFIED: actual compiled Windows EXE, actual Windows PE resource checks, GUI launch, live licensing endpoint, real product activation, or application runtime. The original DLL endpoint's live public health was inaccessible from the current environment. No production keys were used. Existing Worker remains separate and unchanged.

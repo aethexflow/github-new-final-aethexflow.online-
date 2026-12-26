@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Create · AethexFlow</title><link rel="stylesheet" href="/afx/create.css"><script type="module" src="/afx/create.js?v=3"></script></head>
+<body><header><a href="/">Aethex<span>Flow</span></a><a href="/desk">Product Desk</a><a href="/chat">Chat &amp; ZIP files ↗</a></header>
+<main><section><small>01 &nbsp; / &nbsp; LOCAL STUDIO</small><h1>Make a visual.</h1><p>Design a title card or edit a photo. Local exports stay on this device.</p>
+<label>Photo<input id="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<label>Canvas<select id="ratio"><option value="1280,720">Landscape · 16:9</option><option value="720,1280">Portrait · 9:16</option><option value="1080,1080">Square · 1:1</option><option value="original">Original photo</option></select></label>
+<label>Caption<input id="title" placeholder="Optional title"></label>
+<label>Brightness<input type="range" id="brightness" min="0" max="200" value="100"></label>
+<label>Contrast<input type="range" id="contrast" min="0" max="200" value="100"></label>
+<label>Saturation<input type="range" id="saturation" min="0" max="200" value="100"></label>
+<label>Zoom<input type="range" id="zoom" min="100" max="300" value="100"></label>
+<div><button id="rotate">Rotate 90°</button><button id="reset">Reset</button></div></section>
+<article><canvas width="1280" height="720" aria-label="Local composition"></canvas>
+<div><button id="png">Save PNG</button><button id="motion">Render 6s motion clip</button></div><p id="local" role="status"></p>
+<section><small>02 &nbsp; / &nbsp; CLOUD GENERATION</small><h2>From a prompt</h2>
+<textarea id="prompt" rows="3" placeholder="Describe the subject, lighting and camera movement"></textarea>
+<label><input type="checkbox" id="consent"> Send this prompt to the configured provider. Charges may apply.</label>
+<label id="referenceWrap" hidden><input type="checkbox" id="reference"> Use selected local photo as image-edit reference (shared only with your consent).</label>
+<div><button id="image" disabled>Generate image</button><button id="video" disabled>Generate video</button><button id="resume" hidden>Check job</button></div>
+<p id="status" role="status">Checking provider connection…</p><div id="results"></div></section></article></main></body></html>

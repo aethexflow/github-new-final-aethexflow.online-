@@ -1,0 +1,22 @@
+{
+  "protocol": "aethi-tool-v2",
+  "name": "AethexFlow All-Round Video Editor",
+  "runtime": "python",
+  "entry": "adapter.py",
+  "files": [
+    "adapter.py",
+    "engine.py",
+    "timestamps.py"
+  ],
+  "timeout_seconds": 7200,
+  "tools": [
+    {
+      "action": "tool_render_video",
+      "description": "Render verified MP4 with the existing local editor. project is JSON string: {ratio:\"16:9\",height:720,fps:30,clips:[{source:\"input.mp4\",in:0,out:5}],audio:[],titles:[]}. Supports cuts, merge, speed, volume, fit, brightness, contrast, saturation, fades, audio layers and titles; source paths relative. destination new MP4. Requires existing FFmpeg and FFprobe.",
+      "fields": [
+        "project",
+        "destination"
+      ]
+    }
+  ]
+}

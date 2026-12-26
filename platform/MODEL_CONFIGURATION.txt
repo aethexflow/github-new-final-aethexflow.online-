@@ -1,0 +1,32 @@
+AETHEXFLOW — ENVIRONMENT-ONLY MODEL CONFIGURATION
+
+Existing Cloudflare Worker AI binding: WORKERS_AI. The edge also accepts the existing worker or AI binding names.
+Keep the model IDs already configured in the owner dashboard. Model names below are recovered configuration examples, not compiled defaults or new provider requirements.
+
+AF_VISION_MODELS = "@cf/google/gemma-4-26b-a4b-it"
+AF_CHAT_CONTEXT_CHARS = "240000"
+AF_CHAT_BODY_BYTES = "16777216"
+AF_IMAGE_BYTES = "2097152"
+AF_TTS_MODEL_EN = "@cf/deepgram/aura-2-en"
+AF_TTS_MODEL_ES = "@cf/deepgram/aura-2-es"
+AF_STT_MODEL = "@cf/openai/whisper-large-v3-turbo"
+AETHI_WORKERS_AI_MODELS = "@cf/google/gemma-4-26b-a4b-it,@cf/zai-org/glm-4.7-flash,@cf/openai/gpt-oss-20b"
+AF_BRAIN_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+AF_ROUTER_MODEL = "@cf/zai-org/glm-4.7-flash"
+AF_FALLBACK_MODEL = "@cf/openai/gpt-oss-20b"
+AF_PUBLIC_CHAT = "true"
+AF_VOICE_ENABLED = "false"
+AF_MEDIA_ENABLED = "false"
+
+AF_VISION_MODELS: comma-separated exact model IDs or registry IDs known to accept images. Set this to the vision-capable models already enabled. A text-only model selection is automatically routed to a configured vision model if the request includes images.
+AF_BRAIN_MODEL / AF_ROUTER_MODEL / AF_FALLBACK_MODEL: existing configurable roles. AETHI_WORKERS_AI_MODELS: existing model list.
+Optional AF_AI_GATEWAY_ID and AF_GATEWAY_MODELS: use existing Cloudflare AI Gateway and its dynamic route/model IDs if desired. No gateway is provisioned automatically, and no paid third-party route is selected unless configured by owner.
+Optional AF_AI_MAX_OUTPUT_TOKENS: unset means no application-imposed output token cap; actual provider limits still apply.
+AF_CHAT_CONTEXT_CHARS, AF_CHAT_BODY_BYTES and AF_IMAGE_BYTES are configurable processing budgets; defaults are 240000, 16777216 and 2097152. Large ZIPs are read locally and relevant source context is selected. Full archive bytes are not uploaded.
+Existing AF_RATE_SECRET / ADMIN_API_KEY / database bindings stay unchanged. No direct Gemini, OpenAI, Anthropic or OpenRouter inference is invoked by the new chat provider registry. Cloudflare-hosted models from those model authors are not the same as calling those vendors directly.
+Existing local Model Hub is available through the explicit COMPATIBLE_AI service adapter; the local launcher auto-discovers running compatible endpoints. For local multimodal models use AF_VISION_MODELS to identify existing compatible models.
+
+Optional Cloudflare image generation and reference-photo editing:
+AF_WORKERS_IMAGE_MODEL = "@cf/black-forest-labs/flux-2-klein-4b"
+Set this explicitly after reviewing Workers AI usage costs. No additional API token needed with WORKERS_AI. The configured model must support multipart prompt/reference and base64 image responses. Video generation uses the existing optional external AF_VIDEO_MODEL / REPLICATE_API_TOKEN or local Aethi FFmpeg video-editor tool pack.
+Official Cloudflare binding docs: https://developers.cloudflare.com/changelog/post/2026-01-15-flux-2-klein-4b-workers-ai/

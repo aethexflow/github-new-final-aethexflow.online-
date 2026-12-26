@@ -1,0 +1,12 @@
+> Historical integration notes, not current release certification. Some listed bridge/ZIP features were superseded by later outbound-device and executable-only distribution changes. Refer to README.md for the current distribution contract.
+
+# AethexFlow 1.0.0 — release candidate evidence
+Base: uploaded Cloudflare Blocks v4.5. Source donor: https://github.com/aethexflow/Aethexflow-dynamic-Modular-Updateable/blob/main/functions/_shared/providers.js (adapted to gateway Worker).
+
+Source features: configurable Workers AI, OpenAI, Anthropic, Gemini, OpenRouter and optional operator-bound compatible service; model discovery and selection; local conversation history, clear/export, stop client request; model metadata; upstream SSE normalization (no simulated word streaming); workspace and block permission checks; D1 IP/global rate windows; request body cap; fail-closed public AI/automation configuration; limited read-only MCP JSON-RPC; local bridge token; full bridge ZIP; automation target origin allowlist; non-destructive schema seed; consistent version 1.0.0. GitHub Actions quality gate and manual Cloudflare deploy script added. Existing live routes remain untouched.
+
+Preserved: admin, block registry, preview, promote, rollback, separate automation/video Workers, Aethi agent modules. Existing D1 data is not migrated or overwritten by this package. Existing stored block versions may differ.
+
+Local check evidence: `npm run check` runs SQLite schema twice, provider discovery, mock SSE, MCP tool listing, mock D1 rate limiting, Worker source imports, browser JS syntax and Python compilation. These are not live provider calls, Wrangler builds, Windows executable builds, or browser interaction tests.
+
+Remaining blockers: real Cloudflare account credentials, existing resource IDs and routing, deployment/CI verification, provider credentials and integration testing. Password accounts, full MCP transport/client compatibility, project ZIP library, autonomous owner code editing, actual runtime script hooks, and comprehensive security review are not complete. Owner chat is rule-based, video planner is templated, digest is extractive. Local agent execution/bridge browser policy and Windows builds remain unverified. Chat retention is pruned on opening chat. Production launch remains HOLD until account configuration and runtime checks succeed. Source publish decision depends on owner licensing choice; deployment does not require Apache-2.0. No claim of GitHub push or remote deployment is made here.

@@ -1,0 +1,68 @@
+{
+  "protocol": "aethi-tool-v2",
+  "name": "AethexFlow Owner Build and Deploy",
+  "runtime": "python",
+  "entry": "adapter.py",
+  "files": [
+    "adapter.py",
+    "builder_core.py",
+    "project_io.py",
+    "license_builder.py",
+    "deploy_core.py",
+    "verify_artifact.py",
+    "assets/AethexFlow.ico",
+    "licensing/AethexFlow.License.dll",
+    "licensing/afx_license_gate.py",
+    "runtime_discovery.py"
+  ],
+  "timeout_seconds": 7200,
+  "tools": [
+    {
+      "action": "tool_build_exe",
+      "description": "Build an existing approved workspace Python project or ZIP into a verified Windows EXE. compiler: pyinstaller or nuitka; destination: new relative EXE path.",
+      "fields": [
+        "source",
+        "compiler",
+        "destination"
+      ]
+    },
+    {
+      "action": "tool_build_licensed",
+      "description": "Build approved Python source into a branded licensed Windows EXE using original AethexFlow DLL. Requires registered product ID and Windows; real license activation still must be verified.",
+      "fields": [
+        "source",
+        "destination",
+        "product_id",
+        "product_name",
+        "company",
+        "version"
+      ]
+    },
+    {
+      "action": "tool_check_license",
+      "description": "Check original license DLL integrity and live license Worker health; not license activation.",
+      "fields": []
+    },
+    {
+      "action": "tool_check_deploy",
+      "description": "Install dependencies and run real dry-run Cloudflare deployment checks on a complete trusted AethexFlow deployment project.",
+      "fields": [
+        "source"
+      ]
+    },
+    {
+      "action": "tool_deploy_cloudflare",
+      "description": "Deploy complete trusted AethexFlow project using owner\u2019s existing local Cloudflare authorization and environment. Actual remote writes; requires explicit on-device approval.",
+      "fields": [
+        "source"
+      ]
+    },
+    {
+      "action": "tool_verify_deploy",
+      "description": "Check configured live gateway, admin and release endpoints; does not claim live AI execution.",
+      "fields": [
+        "source"
+      ]
+    }
+  ]
+}

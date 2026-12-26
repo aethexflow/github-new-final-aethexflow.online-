@@ -1,0 +1,134 @@
+/* AethexFlow visual system — local assets, no third-party fonts or animation runtime. */
+:root {
+  color-scheme: light;
+  --bg:#f4f5f8;--panel:#fff;--panel-alt:#eef0f5;--text:#171a23;--muted:#606879;
+  --border:#dfe3ec;--accent:#aa1947;--accent-soft:#fce7ee;--focus:#b52250;
+  --afx-side:252px;--afx-radius:18px;--afx-shadow:0 10px 32px #2630480c;
+  --afx-hover:#e9edf5;--afx-brand-glow:#fbdce6;--afx-hero:#fff;
+  --afx-fast:140ms;--afx-ease:cubic-bezier(.2,.8,.2,1);
+}
+html[data-theme=dark] {
+  color-scheme:dark;
+  --bg:#0b0d12;--panel:#12151d;--panel-alt:#1b202b;--text:#edf0f7;--muted:#a0a9bc;
+  --border:#262d3b;--accent:#ff658c;--accent-soft:#35202b;--focus:#ff82a2;
+  --afx-hover:#222937;--afx-brand-glow:#351b30;--afx-hero:#141824;
+  --afx-shadow:0 12px 36px #0003;
+}
+:root{
+  --afx-bg:var(--bg);--afx-surface:var(--panel);--afx-elev:var(--panel-alt);--afx-border:var(--border);
+  --afx-text:var(--text);--afx-muted:var(--muted);--afx-accent:var(--accent);--afx-accent-soft:var(--accent-soft);
+}
+html,body{background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.55}
+body{letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+button,a,input,select,textarea,summary{-webkit-tap-highlight-color:transparent}
+button,summary,a.btn{transition:color var(--afx-fast),background-color var(--afx-fast),border-color var(--afx-fast),transform var(--afx-fast) var(--afx-ease)}
+button:not(:disabled):active,a.btn:active{transform:translateY(1px)}
+button:disabled{opacity:.55}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+input,textarea,select{accent-color:var(--accent)}
+input:not([type=checkbox]):not([type=radio]),textarea,select{background:var(--panel);color:var(--text);border-color:var(--border);border-radius:10px}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.88}
+.shell{background:var(--bg)}
+body .sidebar{padding:23px 14px 16px;gap:12px;background:var(--panel);border-right:1px solid var(--border);box-shadow:none}
+.brand{display:flex;gap:12px;align-items:center;padding:4px 8px 18px!important;border-bottom:1px solid var(--border);margin-bottom:3px}
+.brand-mark.unified-brand{width:43px!important;height:43px!important;flex:0 0 43px;border-radius:12px;overflow:hidden;background:var(--panel-alt)}
+.brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
+.brand-title{font-weight:800;font-size:19px!important;letter-spacing:-.06em}
+.brand-sub{font-size:11px;color:var(--muted)}
+.afx-label{font-size:10px;letter-spacing:.11em;color:var(--muted);padding:3px 10px!important;font-weight:650}
+#afxNavSearch{margin:0 4px 3px;padding:9px 11px;border:1px solid var(--border);background:var(--bg);font-size:12px}
+.sidebar .nav{gap:3px}
+.sidebar .nav-btn{border-radius:10px!important;min-height:40px;padding:9px 11px!important;gap:10px;font-weight:550;color:var(--muted);position:relative;line-height:1.3}
+.sidebar .nav-btn:hover{background:var(--afx-hover);color:var(--text)}
+.sidebar .nav-btn.active,.sidebar .nav-btn[aria-current=page]{background:var(--accent-soft);color:var(--accent);font-weight:740}
+.sidebar .nav-btn.active::before{content:"";display:block;position:absolute;left:0;top:21%;height:58%;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.sidebar .nav-btn .badge{display:none}
+.sidebar .nav-btn .st-nav-icon{width:19px;height:19px;flex-shrink:0}
+.sidebar-foot{padding:14px 4px 0;gap:9px;margin-top:auto}
+.sidebar-foot>div:first-child{display:flex!important;gap:7px;align-items:center;font-size:11px;color:var(--muted)}
+.sidebar-foot .btn,.afx-shop-nav{border-radius:9px;background:var(--panel-alt);color:var(--text);border:1px solid var(--border);font-size:12px}
+.status-dot{flex-shrink:0}
+.main{max-width:1680px;padding:0 clamp(16px,3.4vw,48px) 22px}
+.topbar{min-height:66px;margin:0 0 25px;padding:13px 0;gap:6px;border-bottom:1px solid var(--border);background:var(--bg);box-shadow:none;backdrop-filter:none}
+.afx-toolbar{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.topbar .btn,.afx-toolbar button,.workspace-settings summary{font-size:12px!important;line-height:1.35;min-height:35px;border:1px solid transparent!important;background:transparent!important;color:var(--muted)!important;border-radius:9px!important;padding:8px 10px!important;font-weight:600}
+.topbar .btn:hover,.afx-toolbar button:hover,.workspace-settings summary:hover{background:var(--panel-alt)!important;color:var(--text)!important;border-color:var(--border)!important}
+.topbar .download-main{background:var(--accent)!important;color:#fff!important;border-color:transparent!important;font-weight:750}
+html[data-theme=dark] .topbar .download-main{color:#200710!important}
+.topbar .download-main:hover{filter:brightness(1.08)}
+.afx-toolbar .st-nav-toggle{font-size:18px!important;padding:6px 9px!important}
+.workspace-settings[open]{position:relative}
+.workspace-settings[open] .adapt-bar{background:var(--panel);border-radius:12px;border:1px solid var(--border);box-shadow:var(--afx-shadow)}
+#workspaceContainer{min-width:0;max-width:100%}
+#workspaceContainer > :first-child{animation:afx-page-in .19s var(--afx-ease) both}
+#workspaceContainer>.card:not(.afx-chat-card),.st-panel,.agent-task,.afx-media-form{background:var(--panel);border-color:var(--border);border-radius:var(--afx-radius);box-shadow:var(--afx-shadow)}
+#workspaceContainer>.card:not(.afx-chat-card){padding:clamp(16px,2.7vw,28px)}
+.card h2,h2{letter-spacing:-.045em;line-height:1.22}
+.card .desc,.st-muted{color:var(--muted)}
+.afx-hero2{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,25%);align-items:center;gap:24px;min-height:248px;padding:clamp(24px,4.5vw,58px);border:1px solid var(--border);border-radius:24px;background:radial-gradient(ellipse at 93% 10%,var(--afx-brand-glow),transparent 65%),var(--afx-hero);box-shadow:var(--afx-shadow)}
+.afx-hero2 h1{font-size:clamp(32px,4.1vw,61px);font-weight:770;letter-spacing:-.065em;line-height:1.055;margin:0 0 15px}
+.afx-hero2 p{max-width:620px;line-height:1.6;color:var(--muted);font-size:15px;margin:0 0 21px}
+.afx-hero2 img{width:100%;max-width:215px;height:auto;aspect-ratio:1;object-fit:contain;justify-self:center;filter:drop-shadow(0 14px 28px #0002);animation:afx-logo-in .5s var(--afx-ease) both}
+.afx-ask{max-width:660px;padding:5px;border-radius:14px;border:1px solid var(--border);background:var(--panel);display:flex;gap:6px;box-shadow:0 5px 18px #00000009}
+.afx-ask input{flex:1;min-width:0;border:0!important;background:transparent!important;padding:12px!important}
+.afx-ask button{background:var(--accent)!important;color:#fff!important;border-radius:10px!important;border:0!important;font-weight:700;white-space:nowrap;padding:12px 17px}
+html[data-theme=dark] .afx-ask button{color:#200710!important}
+.afx-section-head{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:32px 0 15px}
+.afx-section-head h2{font-size:22px;margin:0}
+.afx-filter{font-size:13px;max-width:250px;border:1px solid var(--border);padding:10px 12px}
+.afx-module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:14px;align-items:stretch}
+.afx-module-card{display:flex;flex-direction:column;min-width:0;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:17px;text-align:left;overflow:hidden;padding:0;box-shadow:none;transition:transform .16s var(--afx-ease),border-color .16s,background-color .16s;content-visibility:auto;contain-intrinsic-size:auto 220px}
+.afx-module-card:hover{transform:translateY(-3px);border-color:var(--accent);background:var(--panel)}
+.afx-module-visual{background:var(--panel-alt)!important;aspect-ratio:2.6;max-height:112px;display:grid;place-items:center;padding:10px;overflow:hidden}
+.afx-module-visual svg{height:100%;width:100%;max-height:92px}
+.afx-real-thumbnail{padding:0}
+.afx-module-copy{padding:16px;display:flex;flex:1;flex-direction:column;gap:7px}
+.afx-module-copy h3{font-size:16px;font-weight:730;letter-spacing:-.025em;margin:0}
+.afx-module-copy p{font-size:12.5px;line-height:1.5;color:var(--muted);margin:0;min-height:0!important}
+.afx-module-meta{margin-top:auto;padding-top:10px;border-top:1px solid var(--border);font-size:11px;display:flex;justify-content:space-between;align-items:center;gap:5px}
+.afx-module-meta span{color:var(--muted)}
+.afx-module-meta strong{color:var(--accent);font-weight:700}
+.hero .eyebrow{display:none}
+.hero h1{font-size:clamp(27px,4vw,43px);font-weight:760;letter-spacing:-.055em}
+.hero p{color:var(--muted)}
+.afx-chat-shell,.afx-chat-card{max-width:970px!important;margin-inline:auto!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.afx-chat-heading h2{font-size:23px;letter-spacing:-.04em}
+.afx-chat-tools,.afx-history{border-color:var(--border);color:var(--muted)}
+.afx-chat-shell #chatLog{border-radius:14px;scrollbar-color:var(--border) transparent;overscroll-behavior:contain}
+.afx-chat-shell #chatLog .message{line-height:1.68;overflow-wrap:anywhere}
+.afx-chat-shell .message.user{background:var(--panel-alt);border:1px solid var(--border);color:var(--text)}
+.afx-chat-shell .message.assistant{color:var(--text)}
+.afx-chat-card #chatForm,.afx-chat-shell #chatForm{background:var(--panel)!important;border:1px solid var(--border)!important;border-radius:20px!important;padding:13px!important;box-shadow:var(--afx-shadow);gap:9px;transition:border-color .15s}
+#chatForm:focus-within{border-color:var(--accent)!important}
+.afx-chat-card #chatPrompt,.afx-chat-shell #chatPrompt{font-size:15px!important;line-height:1.6;padding:8px 10px!important;min-height:82px!important;background:transparent!important;color:var(--text);resize:vertical}
+#chatPrompt:focus{outline:none!important}
+.afx-chat-actions{gap:6px}
+.afx-chat-actions select{max-width:230px}
+.afx-suggestion-grid button{border:1px solid var(--border);background:var(--panel);padding:14px;border-radius:12px;min-height:48px}
+.afx-suggestion-grid button:hover{background:var(--panel-alt);border-color:var(--accent)}
+.afx-chat-empty2 h3{font-size:clamp(22px,3vw,32px);letter-spacing:-.045em}
+.st-preview-rail,.afx-panel{background:var(--panel);border-color:var(--border);box-shadow:none}
+.afx-panel:not([hidden]),dialog[open]{animation:afx-panel-in .18s var(--afx-ease) both}
+.afx-account-dialog,dialog{border-radius:20px;border:1px solid var(--border);background:var(--panel);color:var(--text);box-shadow:0 24px 80px #0005}
+dialog::backdrop{background:#070a12a0}
+.workspace-loading{position:relative;padding:22px 17px;color:var(--muted);border:1px solid var(--border);background:var(--panel);border-radius:14px}
+.workspace-loading::before{content:"";display:inline-block;width:15px;height:15px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;vertical-align:-3px;margin-right:9px;animation:afx-spin .7s linear infinite}
+.afx-footer{font-size:11px;color:var(--muted);border-color:var(--border);margin-top:26px}
+pre,code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace}
+@keyframes afx-page-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes afx-logo-in{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes afx-panel-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes afx-spin{to{transform:rotate(360deg)}}
+@media(max-width:1100px){.main{padding-inline:20px}.topbar{gap:4px}.afx-hero2{padding:26px}.afx-module-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}}
+@media(max-width:820px){body .sidebar{padding:18px 12px}.main{padding-inline:14px}.topbar{margin-bottom:15px;padding:9px 0}.topbar .btn,.afx-toolbar button,.workspace-settings summary{min-height:38px;padding:8px!important;font-size:11px!important}.afx-hero2{min-height:0;padding:24px;gap:12px}.afx-hero2 h1{font-size:clamp(29px,6vw,44px)}.afx-hero2 img{max-width:125px}.afx-section-head{align-items:center;margin-top:25px}.afx-filter{max-width:180px}.afx-chat-card #chatForm{padding:10px!important}.afx-chat-actions select{max-width:100%}}
+@media(max-width:520px){.afx-hero2{grid-template-columns:1fr;gap:0;padding:23px 19px}.afx-hero2 img{display:none}.afx-hero2 p{font-size:13px}.afx-ask{flex-wrap:nowrap}.afx-ask button{padding:9px 10px;font-size:12px}.afx-section-head{align-items:stretch;flex-direction:column;gap:8px}.afx-filter{width:100%;max-width:none}.afx-module-grid{grid-template-columns:1fr;gap:10px}.afx-module-card{contain-intrinsic-size:auto 200px}.afx-module-visual{max-height:100px}.afx-module-copy{padding:13px}.afx-toolbar{width:100%}.afx-chat-shell #chatLog{max-height:none;min-height:180px}.afx-suggestion-grid{grid-template-columns:1fr}.afx-account-dialog{max-width:calc(100vw - 24px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}.afx-module-card:hover{transform:none}}
+
+.afx-discovery{gap:0}
+.afx-hero2:after{display:none}
+
+.afx-browser-budget{display:grid;gap:6px;padding:10px 8px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.afx-browser-budget input{width:100%;padding:8px;border:1px solid var(--border)}
+.afx-browser-budget label{font-size:12px;font-weight:600}

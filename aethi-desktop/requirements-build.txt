@@ -1,0 +1,7 @@
+-r requirements.txt
+pillow
+uiautomation
+pyautogui
+sounddevice
+vosk
+pyinstaller

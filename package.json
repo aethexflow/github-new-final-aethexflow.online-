@@ -1,0 +1,17 @@
+{
+  "name": "aethexflow-workspace",
+  "version": "2.7.1",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "postinstall": "npm --prefix platform install",
+    "build": "npm --prefix platform run build",
+    "build:all": "npm --prefix platform run build:all",
+    "test": "npm --prefix platform run check:ci",
+    "deploy": "npm --prefix platform run deploy",
+    "deploy:all": "npm --prefix platform run deploy:all",
+    "deploy:blocks": "npm --prefix platform run deploy:blocks"
+  }
+}

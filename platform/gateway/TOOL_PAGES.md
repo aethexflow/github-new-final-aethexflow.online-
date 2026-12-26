@@ -1,0 +1,2 @@
+# Website tool pages
+Routes: /pdf-audit, /tools, /bots, /youtube-audit. They are built-in client navigation, not new backend Workers. PDF inspection uses pinned PDF.js assets copied at npm install or gateway setup into the same origin; no PDF upload, CDN runtime, Aethi dependency, OCR or malware-scan claim. Reports and text export are local. Bots reuse enabled existing automation and respect public execution controls. Desktop product downloads and licensing are unchanged. Deploy the gateway after npm install to include generated PDF assets.

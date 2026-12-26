@@ -1,0 +1,8 @@
+Smart Builder 2.1 repair
+PASS: source compilation, original smoke tests, exact D1 recipe SHA-256, repeat-safe 56 recipe/39 source import.
+PASS: fixture-based OAuth device login URL capture, selected browser invocation and manual-link callback, and account/resource preflight command construction.
+PASS: nested project detection, installed Python discovery and deployment gate independence from desktop integration tests.
+PASS: platform quality and attachment test; signed two-account isolation, actual Python device enrollment, HubAdapter HTTP request (fixture), and workflow file/report/ZIP tasks using available Python dependencies.
+NOT VERIFIED: actual Windows EXE build / Tkinter GUI, Cloudflare login/deployment, npm installation / Wrangler bundling (npm registry is blocked here, HTTP 403).
+NOT VERIFIED: headless Chromium UI test: the installed Chromium launcher has no executable in this environment. This optional check does not block deploy.
+No production credentials were used or remote mutation performed. The EXE self-test runs on the user's Windows machine and only then replaces any previous executable. This package retains original platform and licensing architecture; no license service was changed.

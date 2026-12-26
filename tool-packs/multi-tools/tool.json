@@ -1,0 +1,28 @@
+{
+  "protocol": "aethi-tool-v2",
+  "name": "AethexFlow File Analysis",
+  "runtime": "python",
+  "entry": "tools.py",
+  "files": [
+    "tools.py"
+  ],
+  "timeout_seconds": 120,
+  "tools": [
+    {
+      "action": "tool_text_stats",
+      "description": "Analyze UTF-8 text and create JSON word count report in new destination.",
+      "fields": [
+        "source",
+        "destination"
+      ]
+    },
+    {
+      "action": "tool_csv_summary",
+      "description": "Analyze a local UTF-8 CSV and write columns and row counts to new JSON destination.",
+      "fields": [
+        "source",
+        "destination"
+      ]
+    }
+  ]
+}

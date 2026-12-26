@@ -1,0 +1,9 @@
+/* On-device voice inference. API based on Resemble AI Chatterbox Transformers.js demo (MIT). */
+import {ChatterboxModel,AutoProcessor,Tensor,env} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.0.0-next.2';
+const ID='onnx-community/chatterbox-ONNX';let model,processor,working=false;
+env.allowLocalModels=false;env.useBrowserCache=true;
+const progress=message=>self.postMessage({type:'progress',message});
+self.onmessage=async({data})=>{if(working)return;working=true;try{
+ if(!model){const adapter=await navigator.gpu?.requestAdapter().catch(()=>null);const device=adapter?'webgpu':'wasm';progress('Loading model on '+device+' (first use requires download)…');processor=await AutoProcessor.from_pretrained(ID);model=await ChatterboxModel.from_pretrained(ID,{device,dtype:{embed_tokens:'fp32',speech_encoder:'fp32',language_model:device==='webgpu'?'q4f16':'q4',conditional_decoder:'fp32'},progress_callback:p=>{if(p.status==='progress')progress('Downloading '+(p.file||'model')+' · '+Math.round(p.progress||0)+'%');}});}
+ progress('Encoding reference voice…');const audio=new Float32Array(data.audio);const embeddings=await model.encode_speech(new Tensor('float32',audio,[1,audio.length]));progress('Synthesizing speech…');const inputs=await processor._call(data.text);const output=await model.generate({...inputs,...embeddings,exaggeration:0.5,max_new_tokens:Math.min(768,Math.max(256,data.text.length*4))});const samples=new Float32Array(output.data);if(!samples.length||!samples.some(x=>Number.isFinite(x)&&Math.abs(x)>.00001))throw Error('The model returned no usable speech.');self.postMessage({type:'audio',buffer:samples.buffer,seconds:samples.length/24000},[samples.buffer]);
+ }catch(e){self.postMessage({type:'error',message:e.message||'Voice generation failed'});}finally{working=false;}};

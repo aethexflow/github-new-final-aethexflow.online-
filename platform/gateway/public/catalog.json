@@ -1,0 +1,112 @@
+[
+  {
+    "id": "json-formatter",
+    "kind": "tool",
+    "title": "JSON Formatter",
+    "description": "Format, validate and copy JSON locally in your browser.",
+    "category": "Developer",
+    "thumbnail": "/thumbs/json-formatter.svg",
+    "href": "/tools?open=json-formatter",
+    "availability": "ready",
+    "enabled": true
+  },
+  {
+    "id": "csv-json",
+    "kind": "tool",
+    "title": "CSV to JSON",
+    "description": "Convert quoted CSV tables into JSON without uploading files.",
+    "category": "Data",
+    "thumbnail": "/thumbs/csv-json.svg",
+    "href": "/tools?open=csv-json",
+    "availability": "ready",
+    "enabled": true
+  },
+  {
+    "id": "text-diff",
+    "kind": "tool",
+    "title": "Text Difference",
+    "description": "Compare two text drafts line by line on your device.",
+    "category": "Writing",
+    "thumbnail": "/thumbs/text-diff.svg",
+    "href": "/tools?open=text-diff",
+    "availability": "ready",
+    "enabled": true
+  },
+  {
+    "id": "subtitle-editor",
+    "kind": "tool",
+    "title": "Subtitle Editor",
+    "description": "Edit timed captions and export SRT or VTT subtitles.",
+    "category": "Media",
+    "thumbnail": "/thumbs/subtitle-editor.svg",
+    "href": "/dubbing",
+    "availability": "manual",
+    "enabled": true
+  },
+  {
+    "id": "clip-plan",
+    "kind": "tool",
+    "title": "Clip Planner",
+    "description": "Preview local video and export a precise clip edit plan.",
+    "category": "Media",
+    "thumbnail": "/thumbs/clip-plan.svg",
+    "href": "/media-studio",
+    "availability": "manual",
+    "enabled": true
+  },
+  {
+    "id": "super-search",
+    "kind": "tool",
+    "title": "Super Search",
+    "description": "Search the AethexFlow catalog and tool destinations.",
+    "category": "Discovery",
+    "thumbnail": "/thumbs/super-search.svg",
+    "href": "/",
+    "availability": "ready",
+    "enabled": true
+  },
+  {
+    "id": "file-inventory-bot",
+    "kind": "bot",
+    "title": "File Inventory Bot",
+    "description": "Planned Windows agent for previewing, categorizing and arranging files.",
+    "category": "Windows",
+    "thumbnail": "/thumbs/file-inventory-bot.svg",
+    "href": "/bots",
+    "availability": "integration",
+    "enabled": true
+  },
+  {
+    "id": "site-qa-bot",
+    "kind": "bot",
+    "title": "Website QA Bot",
+    "description": "Planned site crawl, screenshots, checks and verified QA reports.",
+    "category": "Web",
+    "thumbnail": "/thumbs/site-qa-bot.svg",
+    "href": "/bots",
+    "availability": "integration",
+    "enabled": true
+  },
+  {
+    "id": "media-workflow-bot",
+    "kind": "bot",
+    "title": "Media Workflow Bot",
+    "description": "Planned media ingestion, batch captions and processing pipeline.",
+    "category": "Media",
+    "thumbnail": "/thumbs/media-workflow-bot.svg",
+    "href": "/bots",
+    "availability": "integration",
+    "enabled": true
+  },
+  {
+    "id": "product-builder-bot",
+    "kind": "bot",
+    "title": "Product Builder Bot",
+    "description": "Planned job-based creation and packaging via connected desktop worker.",
+    "category": "Development",
+    "thumbnail": "/thumbs/product-builder-bot.svg",
+    "href": "/bots",
+    "availability": "integration",
+    "enabled": true
+  }
+]

@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /mcp
+Disallow: /admin
+Disallow: /owner
+Disallow: /team
+
+Sitemap: https://aethexflow.online/sitemap.xml

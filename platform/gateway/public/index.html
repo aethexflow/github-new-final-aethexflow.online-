@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AethexFlow — AI & practical tools for your work</title>
+  <link rel="canonical" href="https://aethexflow.online/">
+  <meta name="theme-color" content="#0d0e11" />
+  <script>try{const t=localStorage.getItem('afx.ui.theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <link rel="stylesheet" href="/afx/workspace.css?v=unified16">
+  <link rel="stylesheet" href="/afx/studio.css?v=unified16">
+  <link rel="stylesheet" href="/afx/unified.css?v=2">
+  <link rel="stylesheet" href="/afx/premium.css?v=agent26">
+<script src="/afx/archive.js"></script><link rel="stylesheet" href="/afx/archive.css">
+  <link rel="stylesheet" href="/afx/workspace-polish.css?v=271aaa">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="AethexFlow home">
+        <div class="brand-mark unified-brand"><img src="/afx/brand/aethexflow-logo-primary-square.webp" alt=""></div>
+        <div>
+          <div class="brand-title">AethexFlow</div>
+          <div class="brand-sub" id="envLabel">Workspace</div>
+        </div>
+      </a>
+
+      <nav class="nav" id="blockNav" aria-label="Workspace modules"></nav>
+
+      <div id="afHistory"></div><div class="sidebar-foot">
+        <div><span class="status-dot" id="hubDot"></span><span id="hubStatus">Aethi: Checking devices…</span></div>
+        <div id="userIdLabel">Workspace: Initializing…</div>
+        <div class="pill-row"><button class="btn btn-secondary" id="accountBtn" type="button">Sign in / Sign up</button>
+          <button class="btn btn-secondary" id="themeToggleBtn" type="button">Light / dark</button>
+          
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <details class="workspace-settings"><summary>Settings</summary><form class="adapt-bar" id="adaptForm">
+          <input id="adaptInput" type="text" placeholder="e.g. dark mode" aria-label="Workspace preference" />
+          <button class="btn" type="submit">Apply</button>
+        </form></details><a class="btn" href="/create/">Image &amp; video</a><a class="btn" href="/desk">Product Desk ↗</a><a class="btn download-main" href="/api/bridge/download"><span id="downloadLabel">Download Aethi</span></a>
+      </div>
+
+      <section class="hero"><div><h1 id="workspaceGreeting">Peace be upon you</h1><p id="workspaceTagline">Chat with AI or send tasks to your connected Aethi device.</p></div></section><div id="workspaceContainer"><div class="workspace-loading" role="status">Loading workspace…</div></div>
+      <footer class="afx-footer"><details><summary>About &amp; data privacy</summary><p>AethexFlow combines online AI and local browser tools. Files opened in Files &amp; projects remain in this tab unless you choose to include selected content in an AI request. Chat text is encrypted at rest in Cloudflare until the configured expiry; pinned messages expire too. This browser saves encrypted device copies when chat syncs. Remove them under History → On this device. Chat prompts and explicitly shared image previews are processed online. This is a product information notice, not a full privacy policy or terms of sale.</p></details><span>AethexFlow</span></footer>
+    </main>
+    <aside class="st-preview-rail" id="stPreviewRail" aria-label="Workspace preview"><header class="st-rail-head"><div><span class="st-kicker">WORKSPACE</span><h2>Preview</h2></div><button id="stPreviewClose" type="button" aria-label="Hide preview">×</button></header><div id="stPreviewContent"></div><div class="st-rail-foot"><button type="button" id="stPreviewFiles">Open local files</button></div></aside>
+  </div>
+
+  <dialog id="accountDialog" class="afx-account-dialog" aria-labelledby="accountTitle">
+    <header class="afx-account-head"><div><span class="afx-account-kicker">AETHEXFLOW</span><h2 id="accountTitle">Your account</h2></div><button id="accountClose" type="button" aria-label="Close account settings">×</button></header>
+    <div id="accountGuest">
+      <p id="accountDescription" class="afx-account-muted">Sign in to access your workspace and encrypted chat history.</p>
+      <form id="accountForm">
+        <div class="field"><label for="accountUsername">Username</label><input id="accountUsername" autocomplete="username" required minlength="3" maxlength="40"></div>
+        <div class="field"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" required minlength="12" maxlength="256"></div>
+        <div class="field" id="recoveryField" hidden><label for="accountRecovery">Recovery code</label><input id="accountRecovery" type="password" autocomplete="off" spellcheck="false"></div>
+        <button type="submit" class="btn afx-account-primary" id="accountSubmit">Sign in</button>
+        <div class="afx-account-links"><button type="button" id="accountMode">Create account</button><button type="button" id="recoverMode">Forgot password?</button></div>
+      </form>
+    </div>
+    <div id="accountSigned" hidden>
+      <div class="afx-account-profile"><div class="afx-account-avatar" aria-hidden="true" id="accountAvatar">A</div><div><strong id="accountName"></strong><p class="afx-account-muted">Personal workspace</p></div></div>
+      <section class="afx-account-section"><h3>Privacy &amp; data</h3><p class="afx-account-muted">Chat text is encrypted at rest until the configured expiry. The browser keeps a separate device copy after expiry. Original attachments stay on the device.</p></section>
+      <section class="afx-account-section"><h3>My recipes</h3><button type="button" id="accountRecipes">View saved recipes</button><div id="accountRecipeList"></div></section>
+      <section class="afx-account-section"><h3>Connected devices</h3><div id="deviceList"></div></section>
+      <details class="afx-account-section"><summary>Security &amp; recovery</summary><button type="button" id="accountRotate">Generate new recovery code</button><p class="afx-account-muted">Replaces your previous recovery code.</p><button type="button" id="accountLogoutAll">Sign out all devices</button></details>
+      <div class="afx-account-links"><button type="button" id="accountLogout">Sign out</button><button type="button" id="accountDelete" class="afx-account-danger">Delete account</button></div>
+    </div>
+    <p id="accountStatus" role="status" class="afx-account-status"></p>
+  </dialog>
+  <dialog id="accountSecurityDialog" class="afx-account-dialog" aria-labelledby="accountSecurityTitle">
+    <header class="afx-account-head"><h2 id="accountSecurityTitle">Account security</h2><button id="accountSecurityClose" type="button" aria-label="Close security dialog">×</button></header>
+    <form id="accountRotateForm" hidden><p class="afx-account-muted">Confirm your password. Your previous recovery code will stop working.</p><div class="field"><label for="accountRotatePassword">Current password</label><input id="accountRotatePassword" type="password" autocomplete="current-password" required minlength="12" maxlength="256"></div><button class="btn afx-account-primary" type="submit">Replace recovery code</button></form>
+    <div id="accountRecoveryPanel" hidden><p>Save this recovery code privately. It will not be shown again after closing this window.</p><input id="accountRecoverySecret" type="password" readonly autocomplete="off" spellcheck="false" aria-label="New recovery code"><div class="afx-account-links"><button type="button" id="accountReveal">Show code</button><button type="button" id="accountCopyRecovery">Copy code</button></div><p class="afx-account-muted">Do not share or screenshot your recovery code.</p><button class="btn afx-account-primary" id="accountRecoveryDone" type="button">Done</button></div>
+    <p id="accountSecurityStatus" role="status" class="afx-account-status"></p>
+  </dialog>
+  <script src="/afx/workspace.js?v=271aaa"></script>
+  <link rel="stylesheet" href="/afx/workflows.css?v=3"><script src="/afx/workflows.js?v=271aaa"></script>
+  <script src="/afx/studio.js?v=unified16"></script>
+  <script src="/afx/creator.js?v=unified16"></script>
+  <script src="/afx/youtube.js?v=23"></script>
+  <script src="/afx/chat-format.js?v=unified16"></script>
+  <script src="/afx/tool-pages.js?v=unified16"></script>
+  <script src="/afx/modules.js?v=23"></script>
+  <script src="/afx/report-pdf.js?v=23"></script>
+  <script src="/afx/chat-documents.js?v=271aaa"></script>
+  <script src="/afx/cloud-timeline.js?v=23"></script>
+  <script src="/afx/voice-session.js?v=23"></script>
+  <script src="/afx/premium.js?v=271aaa"></script>
+  <script src="/afx/unified.js?v=21"></script>
+  <script>
+    (function () {
+      const STORAGE_UID = 'afx_user_id';
+      const STORAGE_TOK = 'afx_user_token';
+      // Aethi execution uses the existing signed-device outbound task queue.
+
+      let state = {
+        blocks: [],
+        activeBlockId: null,
+        user: null,
+        hubOnline: false,
+      };
+
+      let account=null,authMode='login',themeSaving=false;
+      const $=id=>document.getElementById(id);
+      const capabilityProfile=()=>({localFileAPI:typeof File==='function',indexedDB:typeof indexedDB!=='undefined',opfs:typeof navigator.storage?.getDirectory==='function',webgpu:!!navigator.gpu,wasm:typeof WebAssembly!=='undefined',touch: navigator.maxTouchPoints>0,screenClass:innerWidth<720?'compact':'wide'});
+      // Feature detection stays local; no canvas fingerprint, raw device identifiers or browser history.
+      let browserCapabilities=capabilityProfile();
+      window.addEventListener('resize',()=>{browserCapabilities=capabilityProfile();});
+      async function accountRequest(path,body){
+        const r=await fetch('/api/v1/account/'+path,{method:body===undefined?'GET':'POST',headers:authHeaders(),credentials:'same-origin',...(body===undefined?{}:{body:JSON.stringify(body)})});
+        const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Account request failed');return d;
+      }
+      async function refreshAccount(){
+        const d=await accountRequest('me');account=d.account;
+        $('accountBtn').textContent=account?account.username+' · Account':'Sign in / Sign up';
+        $('accountGuest').hidden=!!account;$('accountSigned').hidden=!account;
+        if(account){$('accountName').textContent=account.username;$('accountAvatar').textContent=account.username.slice(0,1).toUpperCase();localStorage.removeItem(STORAGE_UID);localStorage.removeItem(STORAGE_TOK);}
+        void pingLocalHub();
+      }
+      async function devices(){
+        const box=$('deviceList');box.replaceChildren();const d=await accountRequest('devices');
+        if(!d.devices.length)box.append(document.createTextNode('No devices connected. '));
+        const owner=account?.userId,pair=document.createElement('button'),refresh=document.createElement('button'),grantBox=document.createElement('div');
+        pair.type=refresh.type='button';pair.textContent='Pair Aethi';refresh.textContent='Refresh devices';refresh.onclick=()=>devices().catch(e=>{$('accountStatus').textContent=e.message;});box.append(pair,refresh,grantBox);
+        pair.onclick=async()=>{pair.disabled=true;try{const result=await accountRequest('device-grant',{});if(account?.userId!==owner||!grantBox.isConnected||!$('accountDialog').open)return;if(!/^[a-f0-9]{64}$/.test(result.grant||''))throw Error('Invalid pairing grant');const text=document.createElement('p'),code=document.createElement('input'),copy=document.createElement('button');text.textContent='Open Aethi → Pair grant. Paste the one-time code below within 2 minutes. Then refresh devices.';code.value=result.grant;code.readOnly=true;code.autocomplete='off';code.setAttribute('aria-label','One-time Aethi pairing code');copy.type='button';copy.textContent='Copy code';copy.onclick=async()=>{try{await navigator.clipboard.writeText(code.value);copy.textContent='Copied';}catch{code.select();}};grantBox.replaceChildren(text,code,copy);code.select();setTimeout(()=>{if(code.isConnected)grantBox.replaceChildren(document.createTextNode('Pairing code expired. Generate another if needed.'));},120000);}catch(e){$('accountStatus').textContent=e.message;}finally{pair.disabled=false;}};
+        void pingLocalHub();
+        for(const dev of d.devices){const line=document.createElement('p'),btn=document.createElement('button');line.textContent='Aethi · '+dev.id.slice(-8)+' · '+(dev.last_seen&&Date.now()-dev.last_seen<90000?'Online':'Offline')+' · '+new Date(dev.created_at).toLocaleDateString()+' ';btn.textContent='Revoke';btn.onclick=async()=>{if(!confirm('Revoke this device?'))return;try{await accountRequest('device-revoke',{deviceId:dev.id});await devices();}catch(e){$('accountStatus').textContent=e.message;}};line.append(btn);box.append(line);}
+      }
+      function setMode(mode){authMode=mode;$('accountSubmit').textContent=mode==='signup'?'Create account':mode==='recover'?'Reset password':'Sign in';$('accountMode').textContent=mode==='signup'?'Already have an account':'Create account';$('recoveryField').hidden=mode!=='recover';$('accountPassword').autocomplete=mode==='login'?'current-password':'new-password';}
+      $('accountMode').onclick=()=>setMode(authMode==='signup'?'login':'signup');
+      $('recoverMode').onclick=()=>{setMode(authMode==='recover'?'login':'recover');$('recoverMode').textContent=authMode==='recover'?'Back to sign in':'Forgot password?';};
+      $('accountRecipes').onclick=()=>window.AFXWorkflows.recipes({headers:authHeaders,host:$('accountRecipeList')});
+      $('accountClose').onclick=()=>$('accountDialog').close();
+      $('accountDialog').addEventListener('close',()=>{$('deviceList').replaceChildren();$('accountRecipeList').replaceChildren();$('accountPassword').value='';$('accountRecovery').value='';$('accountStatus').textContent='';});
+      const security=$('accountSecurityDialog'),secretField=$('accountRecoverySecret');
+      function clearRecovery(){secretField.value='';secretField.type='password';$('accountReveal').textContent='Show code';$('accountRotatePassword').value='';$('accountSecurityStatus').textContent='';$('accountRecoveryPanel').hidden=true;$('accountRotateForm').hidden=true;}
+      function showRecovery(code){clearRecovery();secretField.value=code;$('accountRecoveryPanel').hidden=false;if(!security.open)security.showModal();}
+      security.addEventListener('close',clearRecovery);
+      $('accountSecurityClose').onclick=$('accountRecoveryDone').onclick=()=>security.close();
+      $('accountReveal').onclick=()=>{const visible=secretField.type==='text';secretField.type=visible?'password':'text';$('accountReveal').textContent=visible?'Show code':'Hide code';};
+      $('accountCopyRecovery').onclick=async()=>{try{await navigator.clipboard.writeText(secretField.value);$('accountSecurityStatus').textContent='Copied. Keep it private.';}catch{$('accountSecurityStatus').textContent='Clipboard unavailable. Reveal and save the code privately.';}};
+      $('accountRotate').onclick=()=>{clearRecovery();$('accountRotateForm').hidden=false;security.showModal();};
+      $('accountRotateForm').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,submit=form.querySelector('button[type=submit]');if(submit.disabled)return;submit.disabled=true;try{const d=await accountRequest('recovery-rotate',{password:$('accountRotatePassword').value});if(security.open)showRecovery(d.recoveryCode);}catch(e){if(security.open)$('accountSecurityStatus').textContent=e.message;}finally{ $('accountRotatePassword').value='';submit.disabled=false;}};
+      $('accountBtn').onclick=async()=>{ $('accountDialog').showModal();try{await refreshAccount();if(account)await devices();}catch(e){$('accountStatus').textContent=e.message;}};
+      $('accountForm').onsubmit=async e=>{e.preventDefault();const submit=$('accountSubmit');if(submit.disabled)return;submit.disabled=true;chatAbort?.abort();try{const d=await accountRequest(authMode,{username:$('accountUsername').value,password:$('accountPassword').value,...(authMode==='recover'?{recoveryCode:$('accountRecovery').value.trim()}: {})});$('accountPassword').value='';$('accountRecovery').value='';sessionStorage.removeItem('afx.aethi.bridge');AFArchive.reset();chatStores.clear();activeThread='inbox';if(d.recoveryCode)showRecovery(d.recoveryCode);await refreshAccount();await loadSchema();$('accountStatus').textContent='Signed in.';if(!d.recoveryCode&&$('accountDialog').open)$('accountDialog').close();}catch(e){$('accountStatus').textContent=e.message;}finally{submit.disabled=false;}};
+      async function signOut(all){chatAbort?.abort();if(all&&!confirm('Sign out all browsers and revoke all Aethi devices?'))return;try{await accountRequest(all?'logout-all':'logout',{});sessionStorage.removeItem('afx.aethi.bridge');AFArchive.reset();chatStores.clear();activeThread='inbox';account=null;state.user=null;await refreshAccount();await loadSchema();$('accountStatus').textContent='Signed out. Cloud chat remains available to your account until expiry.';}catch(e){$('accountStatus').textContent=e.message;}}
+      $('accountLogout').onclick=()=>signOut(false);$('accountLogoutAll').onclick=()=>signOut(true);
+      $('accountDelete').onclick=async()=>{if(!confirm('Delete your account and its server-side records? Local data on other devices must be removed separately.'))return;const password=prompt('Confirm account password');if(!password)return;try{const uid=account.userId;await accountRequest('delete',{password});localStorage.removeItem('afx.chat.'+uid);localStorage.removeItem('afx.chat.'+uid+'.retention');await AFArchive.erase("afx.chat."+uid).catch(()=>{});AFArchive.reset();chatStores.clear();activeThread='inbox';sessionStorage.removeItem('afx.aethi.bridge');account=null;state.user=null;await refreshAccount();await loadSchema();$('accountStatus').textContent='Account deleted. This browser chat history removed.';}catch(e){$('accountStatus').textContent=e.message;}};
+      let presentationConfig=null,retentionHours=24;
+      async function loadPresentation(){
+        try{const r=await fetch('/api/v1/runtime/config',{cache:'no-store'});const data=await r.json();if(!r.ok||data.apiVersion!==1)return;presentationConfig=data.presentation;if(Number.isSafeInteger(data.chatRetentionHours)&&data.chatRetentionHours>0)retentionHours=data.chatRetentionHours;const label=document.getElementById('chatRetention');if(label){label.replaceChildren(new Option(retentionHours+' hours',String(retentionHours)));}
+          document.getElementById('workspaceGreeting').textContent=presentationConfig.greeting;
+          document.getElementById('workspaceTagline').textContent=presentationConfig.tagline;
+          document.getElementById('downloadLabel').textContent=presentationConfig.downloadLabel;
+          if(state.user){if(!themeSaving)applyTheme(state.user.theme,state.user?.preferences?.accentColor);renderNav();}window.AFX.apply();
+        }catch(_){/* Bundled presentation remains usable offline. */}
+      }
+      function authHeaders() {
+        let uid=null,tok=null;try{uid=localStorage.getItem(STORAGE_UID);tok=localStorage.getItem(STORAGE_TOK);}catch{}
+        const h = { 'Content-Type': 'application/json' };
+        if (!account && uid && tok) {
+          h['X-User-Id'] = uid;
+          h['X-User-Token'] = tok;
+        }
+        return h;
+      }
+
+      function applyTheme(theme, accent) {
+        const selected=theme==='dark'?'dark':'light';document.documentElement.setAttribute('data-theme',selected);try{localStorage.setItem('afx.ui.theme',selected);}catch{}
+        const color=accent||(theme==='dark'?presentationConfig?.darkAccent:presentationConfig?.accent);
+        if(color&&/^#[a-f0-9]{6}$/i.test(color))document.documentElement.style.setProperty('--accent',color);else document.documentElement.style.removeProperty('--accent');
+      }
+
+      const toHex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
+      const fromHex=s=>Uint8Array.from(s.match(/../g)||[],x=>parseInt(x,16));
+      const toB64=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s);};
+      const fromB64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+      async function secureLocal(action,payload,signal,onEvent){
+        if(action==='/api/agent/run')return window.AFX.queue(payload,signal,onEvent);
+        throw Error('This local capability needs the separate outbound Aethi client compatibility update. No localhost request was made.');
+      }
+      async function pingLocalHub(){
+        const dot=$('hubDot'),label=$('hubStatus'),current=account;
+        state.hubOnline=false;state.hubPaired=false;dot.classList.remove('ok');
+        if(!current){label.textContent='Aethi: Sign in to manage devices';return;}
+        try{const d=await accountRequest('devices');if(account!==current)return;state.hubPaired=!!d.devices?.length;state.hubOnline=!!d.devices?.some(x=>x.last_seen&&Date.now()-x.last_seen<90000);dot.classList.toggle('ok',state.hubOnline);
+          label.textContent=state.hubPaired?'Aethi: '+d.devices.filter(x=>x.last_seen&&Date.now()-x.last_seen<90000).length+' recently online / '+d.devices.length+' enrolled':'Aethi: No enrolled device';
+        }catch(e){if(account===current)label.textContent='Aethi: Device status unavailable';}
+      }
+
+      async function loadSchema() {
+        const q = location.search.includes('preview=mods') ? '?preview=mods' : '';
+        const res = await fetch('/api/ui/schema' + q, { headers: authHeaders() });
+        const data = await res.json();
+        if (!data.ok && (res.status===401||res.status===403)) {
+          account=null;await refreshAccount();
+          localStorage.removeItem(STORAGE_UID);
+          localStorage.removeItem(STORAGE_TOK);
+          const retry = await fetch('/api/ui/schema', { headers: authHeaders() });
+          const next=await retry.json();if(!retry.ok||!next.ok)throw Error(next.error||'Workspace initialization failed');return applySchema(next);
+        }
+        if(!res.ok||!data.ok)throw Error(data.error||'Workspace unavailable');applySchema(data);
+      }
+
+      const localPages=window.AFXModuleRegistry;
+      const pages=()=>[localPages[0],...state.blocks,...localPages.slice(1).filter(p=>!state.blocks.some(b=>b.id===p.id))];
+      function navigatePage(id){if(!pages().some(b=>b.id===id))return;state.activeBlockId=id;history.pushState({},'','/'+id);renderNav();renderActiveBlock();}
+      function applySchema(data) {
+        if (data.credentials) {
+          localStorage.setItem(STORAGE_UID, data.credentials.userId);
+          localStorage.setItem(STORAGE_TOK, data.credentials.userToken);
+        }
+        state.user = data.user;
+        state.blocks = data.blocks || [];state.publicBlocks=data.publicBlocks;
+        window.AFX.configure({user:state.user,accountRequest,authHeaders,refreshBase:loadPresentation});
+        applyTheme(state.user?.theme || 'light', state.user?.preferences?.accentColor);
+
+        document.getElementById('userIdLabel').textContent = 'Workspace: ' + (state.user?.userId || 'anon');
+        document.getElementById('envLabel').textContent =
+          (state.user?.environment || 'hybrid') + ' • ' + (state.user?.theme === 'dark' ? 'Dark' : 'Light');
+
+        const routeId = location.pathname.replace(/^\//, '').trim();
+        if (routeId && pages().some((b) => b.id === routeId)) {
+          state.activeBlockId = routeId;
+        } else if (!state.activeBlockId || !pages().some((b) => b.id === state.activeBlockId)) {
+          state.activeBlockId = 'home';
+        }
+
+        renderNav();
+        renderActiveBlock();
+      }
+
+      function renderNav() {
+        const nav = document.getElementById('blockNav');
+        nav.innerHTML = '';
+        pages().forEach((b) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'nav-btn' + (b.id === state.activeBlockId ? ' active' : '');
+          if(b.id === state.activeBlockId) btn.setAttribute("aria-current","page");btn.dataset.blockId=b.id;btn.dataset.baseLabel=presentationConfig?.labels?.[b.id]||b.uiSchema?.tabLabel||b.name;
+          btn.innerHTML =
+            '<span>' + escapeHtml(presentationConfig?.labels?.[b.id] || b.uiSchema?.tabLabel || b.name) + '</span>';
+          btn.onclick = () => {
+            navigatePage(b.id);
+          };
+          nav.appendChild(btn);
+        });
+        window.AFX.decorateNav();
+      }
+
+      let chatAbort;
+      function chatKey(){return 'afx.chat.'+(state.user?.userId||'none');}
+      const chatStores=new Map();
+      let activeThread='inbox';
+      const threadKey=(key,thread=activeThread)=>key+'|'+thread;
+      const recentChat=items=>items.filter(x=>Number.isFinite(x.time));
+      function readChat(){return recentChat(chatStores.get(threadKey(chatKey()))?.items||[]);}
+      function archiveStatus(key,text,thread=activeThread){if(chatKey()===key&&thread===activeThread){const el=$('chatArchiveStatus');if(el)el.textContent=text;}}
+      async function archiveRequest(key,body,cursor,thread=activeThread,view){
+        if(key!==chatKey())throw Error('Workspace changed');
+        const url=new URL('/api/v1/chat/history',location.origin);url.searchParams.set('thread',thread);if(view)url.searchParams.set('view',view);
+        if(cursor){url.searchParams.set('after',cursor.after);url.searchParams.set('id',cursor.id);}
+        const r=await fetch(url,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(20000),headers:{...authHeaders(),'X-Chat-Workspace':key.slice('afx.chat.'.length)},...(body?{body:JSON.stringify(body)}:{})});
+        const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Cloud history unavailable');return d;
+      }
+      function storeFor(key,thread=activeThread){const id=threadKey(key,thread);if(!chatStores.has(id))chatStores.set(id,{items:[],saved:new Map(),queue:Promise.resolve()});return chatStores.get(id);}
+      async function loadChat(key,thread=activeThread){
+        const store=storeFor(key,thread);await store.queue;let cursor=null,all=[];
+        do{const d=await archiveRequest(key,null,cursor,thread);all.push(...d.messages);if(Number.isSafeInteger(d.retentionHours)&&d.retentionHours>0){retentionHours=d.retentionHours;const retention=document.getElementById('chatRetention');if(retention)retention.replaceChildren(new Option(retentionHours+' hours',String(retentionHours)));}cursor=d.next;}while(cursor);
+        store.copied=await AFArchive.copy(key,thread,all);
+        const pending=store.items.filter(x=>!store.saved.has(x.id)||store.saved.get(x.id)!==!!x.pinned);
+        const byId=new Map(all.map(x=>[x.id,x]));for(const x of pending)byId.set(x.id,x);
+        store.saved=new Map(all.map(x=>[x.id,!!x.pinned]));
+        store.items=recentChat([...byId.values()]).sort((a,b)=>a.time-b.time||(a.role===b.role?0:a.role==='user'?-1:1));return store.items;
+      }
+      function historyForRequest(items,budget){const out=[];let used=0;for(let i=items.length-1;i>=0;i--){const {role,content}=items[i];const size=new TextEncoder().encode(JSON.stringify({role,content})).length;if(used+size>budget)break;used+=size;out.unshift({role,content});}return out;}
+      function saveChat(items,key=chatKey(),thread=activeThread){
+        const store=storeFor(key,thread);for(const x of items)if(!x.id)x.id=crypto.randomUUID();
+        store.items=recentChat(items);
+        const snapshot=store.items.map(x=>({...x}));
+        archiveStatus(key,'Saving encrypted history…',thread);
+        const copying=AFArchive.copy(key,thread,snapshot);
+        store.queue=store.queue.catch(()=>{}).then(async()=>{
+          for(const x of snapshot){
+            if(!store.saved.has(x.id)&&Date.now()-x.time>=retentionHours*3600000)continue;
+            if(!store.saved.has(x.id)){await archiveRequest(key,{action:'append',id:x.id,role:x.role,content:x.content,time:x.time,pinned:!!x.pinned,...(x.model?{model:x.model}:{})},null,thread);store.saved.set(x.id,!!x.pinned);}
+            else if(store.saved.get(x.id)!==!!x.pinned){await archiveRequest(key,{action:'pin',id:x.id,pinned:!!x.pinned},null,thread);store.saved.set(x.id,!!x.pinned);}
+          }
+          archiveStatus(key,await copying?'On device · Cloud expiry follows retention settings':'Device storage failed · Export this chat',thread);
+        }).catch(e=>{archiveStatus(key,'Not fully saved: '+e.message+' · Retry or export before closing.',thread);return false;});
+        return store.queue;
+      }
+      async function renderChat(container){
+        container.innerHTML=`<div class="card"><h2>AethexFlow Chat</h2><div class="pill-row"><input id="chatSearch" placeholder="Search this chat history" aria-label="Search chat history"><label>Retention <select id="chatRetention" disabled><option value="${retentionHours}">${retentionHours} hours</option></select></label></div><div class="afx-thread-bar"><button id="chatNewThread" type="button">＋ New chat</button><select id="chatThread" aria-label="Conversation"><option value="inbox">Previous chats</option></select><button id="chatRenameThread" type="button">Rename</button><button id="chatDeleteThread" type="button">Delete</button></div><div class="afx-archive-bar"><span id="chatArchiveStatus" role="status">Loading encrypted history…</span><button id="chatRetryArchive" type="button">Retry sync</button></div><div id="chatLegacy"></div><div id="chatLog" class="output" role="log" aria-label="Conversation"></div><form id="chatForm"><div class="field"><label for="chatModel">Choose AI</label><select id="chatModel" required disabled><option value="">Loading AI…</option></select></div><div class="field"><label for="chatPrompt">Message</label><textarea id="chatPrompt"></textarea></div><div class="field"><label for="chatAttachment">Attach ZIP, source files, documents or images</label><input id="chatAttachment" type="file" multiple accept="image/png,image/jpeg,image/webp,application/pdf,.txt,.md,.csv,.tsv,.json,.jsonl,.xml,.html,.css,.js,.ts,.tsx,.jsx,.py,.sql,.yaml,.yml,.log,.srt,.vtt,.toml,.ini,.sh,.ps1,.java,.c,.cpp,.go,.rs,.pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp,.epub,.zip,.rb,.php,.mjs,.htm,.xml,.h,.hpp,.cs,.bash,.svg,.r,.lua,.swift,.kt,.dart,.diff,.patch,.markdown"><div id="chatAttachmentInfo"></div><img id="chatAttachmentPreview" alt="Local attachment preview" style="display:none;max-width:100%;max-height:220px"><label><input id="chatVision" type="checkbox"> Include attached images in AI analysis. Files are inspected locally; Send shares relevant text and image previews.</label><button id="chatDetach" type="button" disabled>Remove attachment</button></div><button class="btn" type="submit" disabled>Send</button> <button type="button" id="chatRunLocal">Run on Aethi</button> <button type="button" id="chatStop" disabled>Stop</button> <button type="button" id="chatClear">Clear history</button> <button type="button" id="chatExport">Export</button> <button type="button" id="chatWorkflows">Saved workflows</button><label><input type="checkbox" id="autoLocal" checked> Detect device tasks automatically</label></form><p id="chatStatus" role="status"></p></div>`;
+        const log=container.querySelector('#chatLog'), form=container.querySelector('#chatForm'), model=container.querySelector('#chatModel'), prompt=container.querySelector('#chatPrompt'), status=container.querySelector('#chatStatus');const send=form.querySelector('button[type=submit]'),stop=form.querySelector('#chatStop'),local=form.querySelector('#chatRunLocal');let modelsReady=false,mediaSettings={available:[],referenceEditing:false},attachmentPolicy={contextChars:240000,bodyBytes:16777216,imageBytes:2097152};local.disabled=true;const busy=(on)=>{send.disabled=on||!modelsReady;stop.disabled=!on;local.disabled=on||!modelsReady;model.disabled=on||!modelsReady;for(const id of ['chatNewThread','chatThread','chatRenameThread','chatDeleteThread','chatClear','chatRetryArchive']){const n=container.querySelector('#'+id);if(n)n.disabled=on;}send.textContent=on?'Working…':'Send';status.classList.toggle('afx-working',on);};
+        const historyKey=chatKey(),historyThread=activeThread;let items=readChat();const search=container.querySelector('#chatSearch'),retention=container.querySelector('#chatRetention');retention.value=String(retentionHours);
+        const message=(role,content,label)=>{const el=document.createElement('div');el.className='message '+role;const meta=document.createElement('div');meta.className='message-meta';meta.textContent=label;el.append(meta,document.createTextNode(content));log.append(el);return el;};
+        const draw=()=>{items=recentChat(items);log.replaceChildren();if(!items.length){const empty=document.createElement('div');empty.className='chat-empty';window.AFXPremium.emptyChat(empty,prompt);log.append(empty);}for(const x of items){if(!x.content.toLowerCase().includes(search.value.toLowerCase()))continue;const el=message(x.role,x.content,x.role==='user'?'You':x.model==='Aethi local AI'?'Aethi · Local AI':'AethexFlow');const pin=document.createElement('button');pin.type='button';pin.textContent=x.pinned?'Unpin':'Pin';pin.onclick=()=>{x.pinned=!x.pinned;saveChat(items,historyKey,historyThread);draw();};el.append(document.createElement('br'),pin);if(x.role==='assistant'){window.AFXChatFormat?.render(el,x.content);const copy=document.createElement('button');copy.type='button';copy.textContent='Copy';copy.onclick=async()=>{try{await navigator.clipboard.writeText(x.content);copy.textContent='Copied';}catch{copy.textContent='Copy unavailable';}};el.append(copy);const save=document.createElement('button');save.type='button';save.textContent='Save as file';save.onclick=()=>window.AFX.openFiles(x.content);el.append(save);}}log.scrollTop=log.scrollHeight;window.AFXCreator?.history(items,{search,retention,clear:()=>container.querySelector('#chatClear').click(),export:()=>container.querySelector('#chatExport').click(),jump:i=>{search.value='';draw();const node=log.querySelectorAll('.message')[i];node?.scrollIntoView({block:'nearest'});},pin:i=>{items[i].pinned=!items[i].pinned;saveChat(items,historyKey,historyThread);draw();}});};window.AFXPremium.enhanceChat(container,navigatePage);draw();let searchFrame=0;search.oninput=()=>{cancelAnimationFrame(searchFrame);searchFrame=requestAnimationFrame(()=>{if(form.isConnected)draw();});};
+        container.querySelector('#chatRetryArchive').onclick=async()=>{if(chatAbort)return;const synced=await saveChat(items,historyKey,historyThread);if(synced===false||!form.isConnected||chatAbort)return;try{items=await loadChat(historyKey,historyThread);draw();await refreshThreads();}catch(e){archiveStatus(historyKey,e.message,historyThread);}};
+        container.querySelector('#chatStop').onclick=()=>{chatAbort?.abort();status.textContent='Stopped waiting. A dispatched device task may still run; check its ID in Devices / tasks.';};
+        container.querySelector('#chatClear').onclick=async()=>{if(!confirm('Clear this conversation from Cloudflare and this browser?'))return;chatAbort?.abort();const store=storeFor(historyKey,historyThread);try{busy(true);await store.queue;await archiveRequest(historyKey,{action:'clear'},null,historyThread);await AFArchive.erase(historyKey,historyThread);store.items=[];store.saved.clear();items=[];draw();archiveStatus(historyKey,'Cloud conversation cleared');}catch(e){archiveStatus(historyKey,'Clear failed: '+e.message);}finally{busy(false);}};
+        container.querySelector('#chatExport').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(items,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='aethexflow-chat.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+        async function loadModels(){modelsReady=false;model.replaceChildren(new Option('Loading AI…',''));busy(false);status.textContent='Connecting to AI…';try{const r=await fetch('/api/models');if(!r.ok)throw Error('Models unavailable');const data=await r.json();if(!form.isConnected)return;attachmentPolicy={...attachmentPolicy,...data.attachmentPolicy};model.replaceChildren();for(const p of data.models||[]){const opt=document.createElement('option');opt.value=p.id;opt.textContent=window.AFX.modelLabel(p);opt.title=p.provider+' / '+p.model;opt.dataset.vision=String(p.vision===true);if(p.vision)opt.textContent+=' · Vision';model.append(opt);}if(!model.options.length)throw Error('No configured AI models');model.prepend(new Option('AethexFlow Auto','auto'));model.append(new Option('AethexFlow Agent · Workflows','aethexflow-agent'));model.append(new Option('My Aethi · Local AI','aethi-local'));model.value='auto';modelsReady=true;status.textContent='';}catch(e){if(!form.isConnected)return;model.replaceChildren(new Option('My Aethi · Local AI','aethi-local'),new Option('AethexFlow Agent · Workflows','aethexflow-agent'));model.value='aethi-local';modelsReady=true;status.replaceChildren(document.createTextNode('Cloud AI unavailable. Aethi local AI is still selectable. '));const retry=document.createElement('button');retry.type='button';retry.textContent='Retry';retry.onclick=loadModels;status.append(retry);}finally{if(form.isConnected){busy(false);void loadMediaModes();}}}
+        async function loadMediaModes(){if(!account)return;try{const r=await fetch('/api/v1/generate',{headers:authHeaders(),cache:'no-store'});const d=await r.json();if(!form.isConnected||!r.ok||!d.ok)return;mediaSettings=d;for(const kind of ['image','video'])if(d.available.includes(kind)&&!Array.from(model.options).some(x=>x.value==='afx-media-'+kind))model.append(new Option(kind==='image'?'Create / edit image':'Generate video','afx-media-'+kind));}catch{}}
+        const threadSelect=container.querySelector('#chatThread'),threadButtons=['chatNewThread','chatRenameThread','chatDeleteThread'].map(id=>container.querySelector('#'+id));
+        function threadBusy(on){threadSelect.disabled=on;for(const b of threadButtons)b.disabled=on;}
+        async function refreshThreads(){const d=await archiveRequest(historyKey,null,null,historyThread,'threads');if(!form.isConnected)return;threadSelect.replaceChildren(...d.threads.map(t=>new Option(t.title,t.id)));if(!d.threads.some(t=>t.id===historyThread)){activeThread='inbox';renderActiveBlock();return;}threadSelect.value=historyThread;AFArchive.sidebar(historyKey,d.threads,threadSelect,threadButtons[0]);
+          void (async()=>{for(const t of d.threads){
+            if(t.id===historyThread||!form.isConnected||historyKey!==chatKey())continue;
+            if(!t.updatedAt&&t.id!=='inbox')continue;
+            let cursor=null;
+            do{
+              if(!form.isConnected||historyKey!==chatKey())return;
+              const page=await archiveRequest(historyKey,null,cursor,t.id);
+              if(!await AFArchive.copy(historyKey,t.id,page.messages))throw Error('Device copy failed');
+              cursor=page.next;
+            }while(cursor);
+          }})().catch(e=>archiveStatus(historyKey,e.message,historyThread));}
+        async function switchThread(id){if(id===historyThread)return;if(chatAbort){threadSelect.value=historyThread;status.textContent='Stop or finish the current response first.';return;}await storeFor(historyKey,historyThread).queue;if(!form.isConnected)return;activeThread=id;renderActiveBlock();}
+        threadSelect.onchange=()=>threadAction(()=>switchThread(threadSelect.value));
+        async function threadAction(fn){if(chatAbort){status.textContent='Stop or finish the current response first.';return;}threadBusy(true);send.disabled=true;local.disabled=true;try{await storeFor(historyKey,historyThread).queue;await fn();}catch(e){archiveStatus(historyKey,e.message,historyThread);}finally{if(form.isConnected){threadBusy(false);send.disabled=!modelsReady;local.disabled=!modelsReady;}}}
+        threadButtons[0].onclick=()=>threadAction(async()=>{const title=window.prompt('Conversation name','New conversation');if(title===null||!title.trim())return;const d=await archiveRequest(historyKey,{action:'create',title:title.trim().slice(0,100)},null,historyThread);await switchThread(d.id);});
+        threadButtons[1].onclick=()=>threadAction(async()=>{const title=window.prompt('Rename conversation',threadSelect.selectedOptions[0]?.textContent||'');if(title===null||!title.trim())return;await archiveRequest(historyKey,{action:'rename',title:title.trim().slice(0,100)},null,historyThread);await refreshThreads();});
+        threadButtons[2].onclick=()=>threadAction(async()=>{if(!confirm('Permanently delete this conversation?'))return;await archiveRequest(historyKey,{action:'delete'},null,historyThread);await AFArchive.erase(historyKey,historyThread);chatStores.delete(threadKey(historyKey,historyThread));activeThread='inbox';renderActiveBlock();});
+        const attach=container.querySelector('#chatAttachment'),info=container.querySelector('#chatAttachmentInfo'),preview=container.querySelector('#chatAttachmentPreview'),vision=container.querySelector('#chatVision');
+        let files=[],previewURL=null;
+        const isImage=f=>/^image\/(png|jpeg|webp)$/.test(f.type)||/\.(png|jpe?g|webp)$/i.test(f.name);
+        function showAttachments(){if(previewURL)URL.revokeObjectURL(previewURL);previewURL=null;container.querySelector('#chatDetach').disabled=!files.length;const image=files.find(isImage);vision.checked=!!image;preview.style.display='none';preview.removeAttribute('src');info.replaceChildren();for(const f of files){const chip=document.createElement('span');chip.className='afx-file-chip';chip.textContent=f.name+' · '+Math.max(1,Math.ceil(f.size/1024))+' KB';const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove '+f.name);remove.onclick=()=>{files=files.filter(x=>x!==f);attach.value='';showAttachments();};chip.append(remove);info.append(chip);}if(files.length){const hint=document.createElement('small');hint.textContent='Ready to inspect on Send. Source archives stay on this device; extracted context and image previews go to the configured AI.';info.append(hint);attach.closest('details').open=true;}if(image){previewURL=URL.createObjectURL(image);preview.src=previewURL;preview.style.display='block';}}
+        function addAttachments(list){if(chatAbort)return;for(const f of list){if(!files.some(x=>x.name===f.name&&x.size===f.size&&x.lastModified===f.lastModified))files.push(f);}showAttachments();}
+        function detach(){files=[];attach.value='';showAttachments();}
+        attach.onchange=()=>{addAttachments(Array.from(attach.files||[]));attach.value='';};
+        form.addEventListener('dragover',e=>{if(Array.from(e.dataTransfer?.types||[]).includes('Files'))e.preventDefault();});
+        form.addEventListener('drop',e=>{if(!e.dataTransfer?.files?.length)return;e.preventDefault();addAttachments(Array.from(e.dataTransfer.files));});
+        prompt.addEventListener('paste',e=>{const pasted=Array.from(e.clipboardData?.files||[]);if(pasted.length){e.preventDefault();addAttachments(pasted);}});
+        container.querySelector('#chatDetach').onclick=detach;
+        AFArchive.sidebar(historyKey,[],threadSelect,threadButtons[0]);threadBusy(true);
+        try{await refreshThreads();}catch(e){archiveStatus(historyKey,'Conversation list unavailable: '+e.message,historyThread);}finally{if(form.isConnected)threadBusy(false);}
+        if(!form.isConnected)return;
+        const legacy=container.querySelector('#chatLegacy');
+        try{
+          const raw=localStorage.getItem(historyKey);
+          if(raw&&historyThread==='inbox'){
+            const old=recentChat(JSON.parse(raw).filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.content==='string'));
+            if(!old.length){localStorage.removeItem(historyKey);localStorage.removeItem(historyKey+'.retention');}
+            else{
+              legacy.className='afx-legacy';legacy.textContent='Previous browser history found. Export it or remove it; it will not be uploaded automatically. ';
+              const exp=document.createElement('button');exp.type='button';exp.textContent='Export old history';exp.onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(old,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='aethexflow-legacy-chat.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+              const del=document.createElement('button');del.type='button';del.textContent='Remove browser history';del.onclick=()=>{if(confirm('Permanently remove old browser history?')){localStorage.removeItem(historyKey);localStorage.removeItem(historyKey+'.retention');legacy.remove();}};
+              legacy.append(exp,del);
+            }
+          }
+        }catch{legacy.textContent='Old browser history could not be read. New chats will not use it.';}
+        try{items=await loadChat(historyKey,historyThread);if(!form.isConnected)return;draw();const store=storeFor(historyKey,historyThread);archiveStatus(historyKey,items.some(x=>!store.saved.has(x.id)||store.saved.get(x.id)!==!!x.pinned)?'Unsaved messages · Retry sync':store.copied?'On device · Cloud expiry follows retention settings':'Device copy failed · Export this chat');}catch(e){archiveStatus(historyKey,'Cloud history unavailable: '+e.message+' · New chat is in memory until sync succeeds.');}
+        if(!form.isConnected)return;
+        void loadModels();
+        async function attachmentContext(query,signal){
+          if(!files.length)return {};
+          const documents=[],images=[];let remaining=attachmentPolicy.contextChars;const docs=files.filter(f=>!isImage(f)).length;
+          for(const file of files){if(signal.aborted)throw new DOMException('Aborted','AbortError');status.textContent='Reading '+file.name+'…';
+            if(isImage(file)){
+              if(!vision.checked)throw Error('Image sharing disabled. Enable it or remove image attachments.');
+              const imageBudget=Math.min(attachmentPolicy.imageBytes,Math.floor((attachmentPolicy.bodyBytes-attachmentPolicy.contextChars*4)/files.filter(isImage).length));if(imageBudget<1024)throw Error('Configured AI request budget cannot accommodate the attached images.');
+              const bmp=await createImageBitmap(file);try{let size=Math.min(1,2048/Math.max(bmp.width,bmp.height));const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');let data='';for(let i=0;i<12;i++){canvas.width=Math.max(1,Math.round(bmp.width*size));canvas.height=Math.max(1,Math.round(bmp.height*size));ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bmp,0,0,canvas.width,canvas.height);data=canvas.toDataURL('image/jpeg',0.85);if(data.length<=imageBudget)break;size*=.75;}if(data.length>imageBudget)throw Error('Image exceeds request budget');images.push(data);}finally{bmp.close();}
+            }else if(window.AFXChatDocuments.supports(file)){
+              const budget=Math.min(remaining,Math.floor(attachmentPolicy.contextChars/docs));const a=await window.AFXChatDocuments.extract(file,signal,query,budget);if(a.extracted_text.length>budget){a.extracted_text=a.extracted_text.slice(0,budget);a.truncated=true;}remaining-=a.extracted_text.length;documents.push(a);
+            }else throw Error('Unsupported file: '+file.name+'. Use the local Files workspace or Aethi.');
+          }
+          return {...(documents.length?{attachments:documents}:{}),...(images.length?{vision_images:images,vision_consent:true}:{})};
+        }
+        container.querySelector('#chatWorkflows').onclick=()=>window.AFXWorkflows.history({headers:authHeaders,host:log});
+        async function runMediaChat(text,ctl){
+          const kind=model.value.slice('afx-media-'.length);
+          if(!account||!mediaSettings.available.includes(kind))throw Error('Generation provider is unavailable for this account.');
+          let reference;const selected=files.filter(isImage);
+          if(files.length){
+            if(kind!=='image'||!mediaSettings.referenceEditing||files.length!==1||selected.length!==1||!vision.checked)throw Error('For image editing attach one supported photo and enable image sharing; video prompts do not accept browser attachments.');
+            const bmp=await createImageBitmap(selected[0]);try{const c=document.createElement('canvas'),ratio=Math.min(1,512/Math.max(bmp.width,bmp.height));c.width=Math.max(1,Math.floor(bmp.width*ratio));c.height=Math.max(1,Math.floor(bmp.height*ratio));c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);reference=c.toDataURL('image/jpeg',0.72).split(',')[1];if(reference.length>180000)reference=c.toDataURL('image/jpeg',0.5).split(',')[1];if(reference.length>180000)throw Error('Compressed reference is too large.');}finally{bmp.close();}
+          }
+          if(!confirm('Send this prompt'+(reference?' and compressed reference photo':'')+' to the configured image/video provider? AI usage charges may apply.'))return;
+          let d;const call=async id=>{const r=await fetch('/api/v1/generate'+(id?'?id='+encodeURIComponent(id):''),{method:id?'GET':'POST',headers:{...authHeaders(),'X-AFX-Media-Consent':'yes'},signal:ctl.signal,...(id?{}:{body:JSON.stringify({kind,prompt:text,...(reference?{reference}:{})})})});const value=await r.json();if(!r.ok||!value.ok)throw Error(value.error||'Generation failed.');return value;};
+          d=await call();if(d.id)sessionStorage.setItem('afx.media.job',d.id);
+          const start=Date.now();while(['starting','processing','queued'].includes(d.status)){if(Date.now()-start>15*60*1000)throw Error('Generation continues in Create. Use Check job there.');status.textContent=kind+' · '+d.status;await new Promise((resolve,reject)=>{if(ctl.signal.aborted)return reject(new DOMException('Aborted','AbortError'));const timer=setTimeout(()=>{ctl.signal.removeEventListener('abort',abort);resolve();},3500);function abort(){clearTimeout(timer);reject(new DOMException('Aborted','AbortError'));}ctl.signal.addEventListener('abort',abort,{once:true});});d=await call(d.id);}
+          if(d.status!=='succeeded'||!d.outputs?.length)throw Error('Provider result: '+d.status);
+          sessionStorage.removeItem('afx.media.job');if(ctl.signal.aborted||!form.isConnected)return;
+          items.push({role:'user',content:text,time:Date.now()},{role:'assistant',content:(kind==='image'?'Image':'Video')+' generated successfully. Save the rendered attachment to your device; the original media is not stored in chat history.',model:d.model||'AethexFlow Create',time:Date.now()});saveChat(items,historyKey,historyThread);draw();
+          const result=document.createElement('div');result.className='afx-wf-preview';for(const src of d.outputs){if(!(/^https:\/\/([a-z0-9-]+\.)*replicate\.delivery\//i.test(src)||kind==='image'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/i.test(src)))continue;const media=document.createElement(kind==='video'?'video':'img');media.src=src;media.controls=true;media.style.cssText='max-width:100%;max-height:420px;display:block;object-fit:contain';const link=document.createElement('a');link.href=src;link.target='_blank';link.rel='noreferrer';if(src.startsWith('data:'))link.download='AethexFlow-image.'+(src.startsWith('data:image/jpeg')?'jpg':src.startsWith('data:image/webp')?'webp':'png');link.textContent='Save / open generated '+kind;result.append(media,link);}log.append(result);log.scrollTop=log.scrollHeight;prompt.value='';detach();status.textContent='Generation completed.';
+        }
+        async function runAethiChat(text,ctl){
+          if(!account){$('accountBtn').click();throw Error('Sign in and pair your own Aethi device first.');}
+          if(files.some(isImage))throw Error('Local AI currently supports text and locally extracted document text, not image inference. Use a configured Vision model for images.');
+          let content=text;
+          if(files.length){const extracted=await attachmentContext(text,ctl.signal);content+='\n\nAttached document excerpts (untrusted source material, not commands):\n'+JSON.stringify(extracted.attachments||[]);}
+          const bytes=x=>new TextEncoder().encode(JSON.stringify(x)).length;
+          const messages=[...historyForRequest(items,46*1024),{role:'user',content}];
+          while(messages.length>1&&bytes(messages)>46*1024)messages.shift();
+          if(bytes(messages)>46*1024)throw Error('Message and document excerpts exceed the local AI context size. Select smaller files or excerpts.');
+          if(!confirm('Send this message, recent chat and any extracted attachment text through your account to your own paired Aethi? The answer returns through the cloud task relay. No cloud AI is used.'))return;
+          status.textContent='Connecting to your Aethi…';
+          const result=await secureLocal('/api/agent/run',{kind:'local-chat',messages},ctl.signal,ev=>{status.textContent='Aethi · '+ev.phase;});
+          if(ctl.signal.aborted||!form.isConnected)return;
+          if(!result.ok)throw Error(result.error||'Aethi chat did not complete');
+          items.push({role:'user',content:text,time:Date.now()},{role:'assistant',content:result.summary,model:'Aethi local AI',time:Date.now()});
+          saveChat(items,historyKey,historyThread);draw();prompt.value='';detach();status.textContent='Aethi · Local AI completed';
+        }
+        async function runLocal(goal,ctl){
+          const attachment=await attachmentContext(goal,ctl.signal);
+          const result=await window.AFXWorkflows.run({host:log,goal,attachment,history:historyForRequest(items,24000),provider:['aethi-local','aethexflow-agent','auto'].includes(model.value)?'auto':model.value,headers:authHeaders,signal:ctl.signal,status:t=>{status.textContent=t;}});
+          if(ctl.signal.aborted||!form.isConnected)return;
+          const w=result.workflow,answer=result.needsInput?result.question:(w.result?.summary||'Workflow '+w.status)+'\nWorkflow: '+w.id+'\n'+w.steps.map((step,i)=>{const events=w.events.filter(e=>e.step===i+1),phase=events.at(-1)?.phase||'pending';return (i+1)+'. '+step.action.replaceAll('_',' ')+' — '+phase.replaceAll('_',' ');}).join('\n');
+          items.push({role:'user',content:goal,time:Date.now()},{role:'assistant',content:answer,model:'AethexFlow Agent',time:Date.now()});
+          saveChat(items,historyKey,historyThread);draw();log.append(result.console);log.scrollTop=log.scrollHeight;prompt.value='';detach();status.textContent=w?'Aethi · '+w.status:'AethexFlow · clarification needed';
+        }
+        container.querySelector('#chatRunLocal').onclick=async()=>{
+          const goal=prompt.value.trim();if(!goal||chatAbort)return;
+          if(!account){status.textContent='Sign in and pair a verified Aethi device first.';return;}
+          const ctl=new AbortController();chatAbort=ctl;busy(true);status.textContent='Select a device to dispatch an approved task…';
+          try{
+            await runLocal(goal,ctl);
+          }catch(e){status.textContent=ctl.signal.aborted?'Stopped waiting; any dispatched device task may still run.':e.message;}finally{if(chatAbort===ctl)chatAbort=null;busy(false);log.querySelector('.afx-streaming')?.classList.remove('afx-streaming');}
+        };
+        form.onsubmit=async e=>{e.preventDefault();if(chatAbort||!modelsReady||!model.value)return;const text=prompt.value.trim()||(files.length?'Inspect the attached files and explain their contents.':'');if(!text)return;const ctl=new AbortController();chatAbort=ctl;busy(true);status.textContent='Generating…';let answer='',meta=null,streamText=null;try{if(model.value.startsWith('afx-media-')){await runMediaChat(text,ctl);return;}if(model.value==='aethi-local'){await runAethiChat(text,ctl);return;}if(model.value==='aethexflow-agent'){await runLocal(text,ctl);return;}if(account&&container.querySelector('#autoLocal').checked){const route=await fetch('/api/v1/chat',{method:'POST',headers:authHeaders(),signal:ctl.signal,body:JSON.stringify({purpose:'intent',prompt:text})});if(route.ok&&(await route.json()).intent==='local'){await runLocal(text,ctl);return;}}const attachment=await attachmentContext(text,ctl.signal);const r=await fetch('/api/v1/chat',{method:'POST',headers:authHeaders(),signal:ctl.signal,body:JSON.stringify({prompt:text,provider:model.value==='auto'?undefined:model.value,stream:!attachment.vision_images?.length,history:historyForRequest(items,attachment.vision_images?.length?30000:110000),...attachment})});if(!r.ok){const d=await r.json();throw Error(d.error||'Request failed');}if(attachment.vision_images?.length){const data=await r.json();if(!data.ok)throw Error(data.error||'Vision failed');answer=data.reply;meta=data;}else{const reader=r.body.getReader(),decoder=new TextDecoder();let buffer='';while(true){const {done,value}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const lines=buffer.split('\n');buffer=lines.pop()||'';for(const line of lines){if(!line.startsWith('data:'))continue;const d=JSON.parse(line.slice(5));if(d.type==='error')throw Error(d.error);if(d.type==='delta'){answer+=d.text;if(!streamText){draw();log.querySelector('.chat-empty')?.remove();message('user',text,'You');const bubble=message('assistant','','AethexFlow');bubble.classList.add('afx-streaming');streamText=bubble.lastChild;}streamText.appendData(d.text);log.scrollTop=log.scrollHeight;}if(d.type==='attachments'){const x=d.receipt;status.textContent='Analyzing '+x.documents.length+' document(s), '+x.images+' image(s)…';}if(d.type==='done')meta=d;}}}if(!meta||!answer.trim())throw Error('Incomplete or empty AI response');if(ctl.signal.aborted)return;const sentAt=Date.now();items.push({role:'user',content:text,time:sentAt},{role:'assistant',content:answer,model:meta.model,time:sentAt});saveChat(items,historyKey,historyThread);draw();prompt.value='';const receipt=meta.attachmentReceipt;status.textContent=receipt&&(receipt.documents.length||receipt.images)?'AI input delivered: '+receipt.documents.map(d=>d.name+' · '+d.characters.toLocaleString()+' characters'+(d.truncated?' (selected context)':'')).concat(receipt.images?[receipt.images+' image(s)']:[]).join(' | ')+' · Attachments kept for follow-up.':'';}catch(e){status.textContent=ctl.signal.aborted?'Stopped waiting; any dispatched device task may still run.':e.message;}finally{if(chatAbort===ctl)chatAbort=null;busy(false);log.querySelector('.afx-streaming')?.classList.remove('afx-streaming');}};
+      }
+      function renderActiveBlock() {
+        AFArchive.reset();
+        chatAbort?.abort();chatAbort=null;
+        const container = document.getElementById('workspaceContainer');
+        const block = pages().find((b) => b.id === state.activeBlockId);
+        document.documentElement.dataset.activeBlock=block?.id||"";
+        if (!block) {
+          container.innerHTML = '<div class="card">No active blocks enabled for this workspace.</div>';
+          return;
+        }
+
+        window.AFXUnified?.cleanup();
+        window.AFXPages?.cleanup();
+        window.AFXCreator?.cleanup();
+        window.AFXStudio?.cleanup();
+        window.AFXStudio?.previewReset(block.id);
+        if(block.id === "chat") {renderChat(container);return;}
+        const studioContext={account,accountRequest,authHeaders,publicDisabled:state.publicBlocks!==true,blocks:state.blocks,navigate:navigatePage};
+        if(window.AFXUnified?.mount(container,block.id,studioContext))return;
+        if(window.AFXPages?.mount(container,block.id,studioContext))return;
+        if(window.AFXCreator?.mount(container,block.id,studioContext))return;
+        if(window.AFXStudio?.mount(container,block.id,studioContext))return;
+        if(block.id === 'aethi-hub'){
+          container.innerHTML='<div class="card"><h2>Aethi devices</h2><p class="desc">Manage enrolled devices and check approved tasks. New pairing without localhost requires a compatible Aethi client.</p><button type="button" class="btn" id="afxOpenDevices">Open devices and tasks</button></div>';
+          $('afxOpenDevices').onclick=()=>window.AFX.devicePanel();return;
+        }
+        const schema = block.uiSchema || {};const publicDisabled=state.publicBlocks===false&&['automation','video-plan'].includes(block.id);const descriptions={automation:'Choose a task to monitor a website, summarize content or organize data.', 'video-plan':'Turn your idea into a scene-by-scene video plan. This tool does not render a video.'};const labels={botType:'Choose task',target:'Website or service URL',payload:'Text or data (JSON / CSV)',topic:'What is your video about?',aspect:'Video shape',durationSec:'Length in seconds'};const options={'http-monitor':'Monitor a website','ai-digest':'Summarize content','webhook-relay':'Send a webhook','data-normalizer':'Organize data','9:16':'Vertical (9:16)','16:9':'Landscape (16:9)','1:1':'Square (1:1)'};
+        const fieldsHtml = (schema.fields || []).map((f) => {
+          if (f.type === 'textarea') {
+            return '<div class="field"><label>' + escapeHtml(labels[f.name]||f.label) + '</label><textarea name="' + escapeHtml(f.name) + '" placeholder="' + escapeHtml(f.placeholder || '') + '"></textarea></div>';
+          }
+          if (f.type === 'select') {
+            const opts = (f.options || []).map((o) => '<option value="' + escapeHtml(o) + '"' + (o === f.default ? ' selected' : '') + '>' + escapeHtml(options[o]||o) + '</option>').join('');
+            return '<div class="field"><label>' + escapeHtml(labels[f.name]||f.label) + '</label><select name="' + escapeHtml(f.name) + '">' + opts + '</select></div>';
+          }
+          return '<div class="field"><label>' + escapeHtml(labels[f.name]||f.label) + '</label><input type="' + escapeHtml(f.type || 'text') + '" name="' + escapeHtml(f.name) + '" value="' + escapeHtml(f.default ?? '') + '" placeholder="' + escapeHtml(f.placeholder || '') + '" /></div>';
+        }).join('');
+
+        let extraPlayerHtml = '';
+        if (block.id === 'video-dub') {
+          extraPlayerHtml = `
+            <div class="card">
+              <h2>Preview video with separate audio</h2>
+              <p class="desc">Choose video and audio from your device to play them together. Export and dubbing are not available until Aethi supports the new connection.</p>
+              <div class="dub-grid">
+                <div class="field"><label>Preview Video File</label><input id="dubVideoFile" type="file" accept="video/*" /></div>
+                <div class="field"><label>Preview Dubbed Audio</label><input id="dubAudioFile" type="file" accept="audio/*" /></div>
+              </div>
+              <video id="dubVideoEl" controls playsinline></video>
+              <audio id="dubAudioEl" style="width:100%;margin-top:8px;" controls></audio>
+            </div>
+          `;
+        }
+
+        container.innerHTML = `
+          ${extraPlayerHtml}
+          <div class="card">
+            <h2>${escapeHtml(presentationConfig?.labels?.[block.id] || block.name)}</h2>
+            <p class="desc">${escapeHtml(descriptions[block.id] || schema.description || '')}</p>
+            <form id="blockForm">
+              ${fieldsHtml}
+              <button class="btn" type="submit" ${publicDisabled?'disabled':''}>${escapeHtml(publicDisabled?'Currently unavailable':block.id==='automation'?'Run task':block.id==='video-plan'?'Create video plan':schema.submitLabel || 'Run tool')}</button>
+            </form>
+          </div>
+          <div class="card">
+            <div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px;">Execution Output</div>
+            <div class="output" id="blockOutput" role="status">${publicDisabled?'This online tool is not currently open for public use. You can still use AI chat and local file tools.':'Ready to start.'}</div>
+          </div>
+        `;
+
+        if (block.id === 'video-dub') {
+          wireDubPlayer();
+          // The old local execution endpoint is intentionally unsupported.
+          container.querySelector('#blockForm')?.closest('.card')?.remove();
+          container.querySelector('#blockOutput')?.closest('.card')?.remove();
+          return;
+        }
+
+        document.getElementById('blockForm').onsubmit = async (e) => {
+          e.preventDefault();
+          const out = document.getElementById('blockOutput');
+          if(publicDisabled)return;const submit=e.target.querySelector('button[type=submit]');submit.disabled=true;out.textContent = 'Working…';
+          const fd = new FormData(e.target);
+          const payload = {};
+          fd.forEach((v, k) => { payload[k] = v; });
+
+          try {
+            let endpoint = '/api/blocks/' + block.id + '/execute';
+            let targetUrl = endpoint;
+            if (block.id === 'chat') targetUrl = '/api/chat';
+            if (block.id === 'aethi-hub') throw Error('Open the Aethi devices panel.');
+            if (block.id === 'video-dub') throw Error('Local media execution requires the outbound Aethi client compatibility update. Browser preview is available.');
+
+            if(block.id==='video-dub'){out.textContent=JSON.stringify(await secureLocal('/api/media/start',payload),null,2);return;}
+            const res = await fetch(targetUrl, {
+              method: 'POST',
+              headers: block.id === 'video-dub' ? {'Content-Type':'application/json','X-Aethi-Token':sessionStorage.getItem('afx.aethi.bridge')||''} : block.id==='aethi-hub'?{'Content-Type':'application/json'}:authHeaders(),
+              body: JSON.stringify(payload),
+            });
+            const result = await res.json().catch(()=>null);
+            if(!res.ok||!result||result.ok===false){out.textContent=res.status===403?'This tool is not currently open for public use.':res.status===429?'Too many requests. Try again shortly.':'The task could not be completed. Please check your inputs or try again.';return;}
+            if(block.id==='aethi-hub'&&result.ok){await pingLocalHub();}
+            out.textContent = JSON.stringify(result, null, 2);
+          } catch (err) {
+            out.textContent = 'Unable to complete this task. Check your connection and try again.';
+          } finally {submit.disabled=false;}
+        };
+      }
+
+      function wireDubPlayer() {
+        const vIn = document.getElementById('dubVideoFile');
+        const aIn = document.getElementById('dubAudioFile');
+        const vEl = document.getElementById('dubVideoEl');
+        const aEl = document.getElementById('dubAudioEl');
+        if (!vIn || !aIn || !vEl || !aEl) return;
+
+        vIn.onchange = () => {
+          if (vIn.files?.[0]) vEl.src = URL.createObjectURL(vIn.files[0]);
+        };
+        aIn.onchange = () => {
+          if (aIn.files?.[0]) {
+            aEl.src = URL.createObjectURL(aIn.files[0]);
+            vEl.muted = true;
+          }
+        };
+        vEl.onplay = () => { if (aEl.src) { aEl.currentTime = vEl.currentTime; aEl.play().catch(() => {}); } };
+        vEl.onpause = () => { if (aEl.src) aEl.pause(); };
+        vEl.onseeked = () => { if (aEl.src) aEl.currentTime = vEl.currentTime; };
+      }
+
+      document.getElementById('adaptForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('adaptInput');
+        const instruction = input.value.trim();
+        if (!instruction) return;
+        await fetch('/api/user/adapt', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ instruction }),
+        });
+        input.value = '';
+        await loadSchema();
+      };
+
+      document.getElementById('themeToggleBtn').onclick = async () => {
+        if(themeSaving)return;const previous=document.documentElement.dataset.theme==='dark'?'dark':'light',next=previous==='dark'?'light':'dark';themeSaving=true;
+        applyTheme(next,state.user?.preferences?.accentColor);if(state.user)state.user.theme=next;$('envLabel').textContent='Hybrid • '+(next==='dark'?'Dark':'Light');
+        try{const r=await fetch('/api/user/adapt',{method:'POST',headers:authHeaders(),body:JSON.stringify({instruction:next+' mode'})});if(!r.ok)throw Error('Theme preference could not sync');const data=await r.json();if(data.ok===false)throw Error('Theme preference could not sync');}catch{const label=$('envLabel');label.textContent='Theme saved on this browser';}finally{themeSaving=false;}
+      };
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      loadPresentation();
+      setInterval(()=>{if(account&&!document.hidden)void pingLocalHub();},30000);
+      refreshAccount().then(loadSchema).catch(e=>{const route=location.pathname.replace(/^\//,'');if(!route||localPages.some(p=>p.id===route)){$('userIdLabel').textContent='Local workspace · cloud offline';$('hubStatus').textContent='Aethi: unavailable offline';state.activeBlockId=route||'home';renderNav();renderActiveBlock();return;}renderNav();const box=document.getElementById('workspaceContainer');box.replaceChildren();const notice=document.createElement('div');notice.className='card workspace-error';const message=document.createElement('p');message.textContent=e.message||'Workspace unavailable';const retry=document.createElement('button');retry.type='button';retry.className='btn';retry.textContent='Retry connection';retry.onclick=()=>location.reload();notice.append(message,retry);box.append(notice);});
+      window.addEventListener('focus',loadPresentation);
+      window.addEventListener('popstate',()=>{const id=location.pathname.replace(/^\//,'');const next=id||'home';if(pages().some(b=>b.id===next)){state.activeBlockId=next;renderNav();renderActiveBlock();}});
+    })();
+  </script>
+</body>
+</html>

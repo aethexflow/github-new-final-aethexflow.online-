@@ -1,0 +1,1 @@
+{"action":"tool_text_stats","description":"Analyze UTF-8 text source and create a new JSON report at destination with bytes, characters, words and lines. Both paths relative to approved workspace.","fields":["source","destination"],"executable":"TextStats.exe"}

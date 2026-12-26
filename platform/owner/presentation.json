@@ -1,0 +1,46 @@
+{
+  "greeting": "Peace be upon you",
+  "tagline": "Think, create and work with AI. Your workspace, your data.",
+  "accent": "#246f79",
+  "darkAccent": "#75c3cc",
+  "density": "comfortable",
+  "navigation": "sidebar",
+  "sidebarWidth": 248,
+  "showGreeting": true,
+  "showPreview": true,
+  "order": [
+    "chat",
+    "youtube-audit",
+    "dubbing-player",
+    "video-plan",
+    "voice-cloud",
+    "cloud-media",
+    "tools",
+    "bots",
+    "software",
+    "aethi-hub",
+    "automation",
+    "video-dub"
+  ],
+  "hidden": [],
+  "labels": {
+    "chat": "AI Chat",
+    "aethi-hub": "Aethi devices",
+    "automation": "Automation",
+    "video-plan": "Video Editor",
+    "video-dub": "Local Voice Studio",
+    "dubbing-player": "Dubbing Player",
+    "youtube-audit": "Channel Auditor",
+    "voice-cloud": "Voice Studio"
+  },
+  "captions": {
+    "chat": "Ask and create",
+    "aethi-hub": "Devices and task status",
+    "automation": "Registered cloud tools",
+    "video-plan": "Local clips and timeline",
+    "video-dub": "Device speech and authorized voice cloning",
+    "dubbing-player": "Synchronize video and alternate audio",
+    "youtube-audit": "Public channel analytics and PDF reports",
+    "voice-cloud": "Text to speech, transcription and voice conversation"
+  }
+}

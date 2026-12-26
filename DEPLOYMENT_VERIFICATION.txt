@@ -1,0 +1,10 @@
+AethexFlow Deployment Package 2.5.0 / Aethi 1.6.0
+
+PASS: source quality gate (schema idempotence, providers, MCP, mock SSE, D1 rate protection, Worker imports, browser JavaScript syntax).
+PASS: attachment extraction and actual source payload delivery, private path exclusion, image routing (AI fixture).
+PASS: two-account isolation, signed device grant/enrollment, replay rejection, claim and completion, revocation; actual Python signed Gateway client and local compatible-inference HTTP adapter (fixture inference response).
+PASS: D1 workflow draft, account isolation, one-time dispatch, signed actual Python device and four file/tool steps, verified report + ZIP, signed events and consented output preview. Model-planner response is a fixture, not production AI.
+PASS: SQLite platform schema and original recipe SQL imported twice together, 56 recipe records, 39 source/evidence records and every reconstructed SHA-256 verified.
+PASS: deployment and publish JavaScript syntax, Bash launcher syntax, preserved non-public recipe/source directories.
+
+Cloudflare credentials were not used and no remote deployment or secret change was made. The environment denies access to the npm package registry (HTTP 403); Wrangler bundles, npm installation and native PDF runtime preparation must be checked on the owner's connected machine using DEPLOY_CHECK. No production AI request, live D1 import, live domain switch, signed update manifest publication or Windows EXE build/runtime verification has occurred. The actual EXE must be built on Windows. Optional paid media container has not been deployed or validated. The existing licensing Worker is separate and remains unchanged.

@@ -1,0 +1,11 @@
+.afx-workflow-console{border:1px solid var(--border,#d7dce4);padding:14px;border-radius:12px;margin:12px 0;background:var(--surface,#fff);color:var(--text,#20242d);overflow-wrap:anywhere}
+[data-theme=dark] .afx-workflow-console{background:#20242b;color:#e9edf2;border-color:#424956}
+.afx-wf-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.afx-wf-state,.afx-wf-stepstate{font-size:.8rem;font-weight:600;color:var(--accent,#ba3155)}
+.afx-wf-goal{white-space:pre-wrap}.afx-wf-steps{padding-left:24px;margin:12px 0}.afx-wf-steps li{padding:8px 0;border-bottom:1px solid var(--border,#cbd1db)}
+.afx-workflow-console pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.82rem;max-height:240px;overflow:auto;margin:8px 0}
+.afx-wf-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.afx-wf-preview img{max-width:100%;max-height:340px;object-fit:contain}.afx-wf-event{font-size:.85rem}.afx-workflow-console>button{display:block;margin:6px 0;text-align:left;max-width:100%}
+
+.afx-wf-live{margin:12px 0;padding:12px;border:1px solid var(--border,#cbd1db);border-radius:8px}.afx-wf-live img{display:block;max-width:100%;max-height:420px;object-fit:contain;margin:8px auto}.afx-wf-live pre{background:#141820;color:#e8edf5;padding:12px;border-radius:6px}.afx-wf-recipe{padding:10px 0;border-bottom:1px solid var(--border,#cbd1db);overflow-wrap:anywhere}.afx-wf-recipe pre{max-height:220px;overflow:auto;white-space:pre-wrap}.afx-wf-recipe button{margin:4px 6px 4px 0}
+
+.afx-wf-recipe textarea{width:100%;box-sizing:border-box;resize:vertical;font:12px/1.4 monospace;padding:8px;min-height:120px}

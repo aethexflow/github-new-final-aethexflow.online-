@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AethexFlow Owner Control — Mods &amp; Scripts</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; padding: 24px; }
+    .wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 16px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; }
+    h1, h2 { margin: 0 0 8px; }
+    .muted { color: #64748b; font-size: 13px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font: 14px inherit; }
+    button { border: 0; border-radius: 10px; padding: 10px 14px; font: 600 13px inherit; cursor: pointer; background: #4f46e5; color: #fff; }
+    button.ok { background: #059669; }
+    button.danger { background: #dc2626; }
+    button.sec { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
+    pre { background: #f1f5f9; padding: 12px; border-radius: 10px; font-size: 12px; overflow: auto; }
+    .catalog-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}.catalog-form label{display:grid;gap:5px;font-size:13px;font-weight:600}.catalog-form select{padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:white}.catalog-wide{grid-column:1/-1}.catalog-list{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.catalog-list button{background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1}button:disabled{opacity:.5;cursor:not-allowed}#catalogPackage{margin:12px 0;overflow-wrap:anywhere}@media(max-width:600px){.catalog-form{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>AethexFlow Owner Control (GTA-5 <code>mods/</code> + <code>scripts/</code>)</h1>
+      <p class="muted">Changes from chat go into <strong>mods/</strong> or <strong>scripts/</strong> in preview mode first. Production stays untouched until you click Promote.</p>
+      <div class="row" style="margin-top:10px;">
+        <input id="adminKey" type="password" placeholder="Enter ADMIN_API_KEY" style="max-width:300px;" />
+        <button type="button" onclick="refreshState()">Connect &amp; Load State</button>
+        <a id="previewLink" href="https://aethexflow.online/?preview=mods" target="_blank" style="font-size:13px;font-weight:600;color:#4f46e5;">Inspect authenticated preview schema</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Owner Update Chat (Stages into <code>mods/</code> or <code>scripts/</code>)</h2>
+      <div class="row">
+        <input id="chatCmd" type="text" placeholder="e.g., 'Update automation badge' or 'Add script hook on_bot_run'" />
+        <button type="button" onclick="sendOwnerChat()">Stage Preview</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h2>Pending <code>mods/</code> Overlay</h2>
+        <div class="row">
+          <button class="ok" type="button" onclick="promoteMods()">Promote mods/ &rarr; Live</button>
+          <button class="danger" type="button" onclick="discardMods()">Discard mods/</button>
+        </div>
+      </div>
+      <pre id="modsOut">Connect to inspect...</pre>
+    </div>
+
+    <div class="card">
+      <h2>D1 recipe registry &amp; planning</h2>
+      <p class="muted">Change the planning model and owner instructions without rebuilding Aethi. Private user content is not shown; only reusable tool structure and verified run counts.</p>
+      <div class="row"><input id="recipeProvider" placeholder="Configured planner model ID (blank = default)" aria-label="Planning model"></div>
+      <textarea id="recipeInstructions" rows="4" placeholder="Owner planning instructions" aria-label="Planning instructions"></textarea>
+      <div class="row"><button type="button" onclick="loadRecipes()">Refresh registry</button><button type="button" onclick="saveRecipePolicy()">Apply planning policy</button></div>
+      <p id="recipeStatus" role="status" class="muted"></p><pre id="recipeRegistry">Connect to inspect.</pre>
+    </div>
+
+    <div class="card">
+      <h2>Website presentation · no rebuild</h2>
+      <p class="muted">Edit greeting, colors, navigation labels, captions, order, hidden module IDs and real thumbnail images. Stage, inspect, then publish. The browser reads the active configuration.</p>
+      <textarea id="presentationJson" rows="12" aria-label="Presentation configuration"></textarea>
+      <div class="row"><button type="button" onclick="loadPresentation()">Load</button><button type="button" onclick="stagePresentation()">Stage draft</button><button type="button" onclick="publishPresentation()">Publish draft</button><button class="sec" type="button" onclick="rollbackPresentation()">Restore previous</button></div>
+      <div class="row"><input id="thumbnailModule" placeholder="Module ID (e.g. chat)" aria-label="Module ID"><input type="file" id="thumbnailFile" accept="image/png,image/jpeg,image/webp"><button type="button" onclick="uploadThumbnail()">Add thumbnail to draft</button></div><pre id="presentationStatus">Connect to load settings.</pre>
+    </div>
+    <section class="card">
+      <h2>Software library · public releases</h2>
+      <p class="muted">Save a draft, upload a compiled EXE, MSI or distribution ZIP (up to 25 MiB), or attach an existing R2 package, then explicitly publish it as a free public download. Do not upload source code or paid-only packages. Licensing is separate.</p>
+      <div class="row"><button type="button" id="catalogLoad">Load products</button><button class="sec" type="button" id="catalogNew">New product</button><a href="https://aethexflow.online/software" target="_blank" rel="noopener">Open public catalog</a></div>
+      <div id="catalogList" class="catalog-list"></div>
+      <form id="catalogForm" class="catalog-form">
+       <label>SKU <input id="catalogSku" required pattern="[a-z0-9][a-z0-9-]{1,59}" placeholder="pdf-studio"></label>
+       <label>Product name <input id="catalogTitle" required maxlength="100"></label>
+       <label>Category <select id="catalogCategory"><option>Business</option><option>Video &amp; audio</option><option>Documents</option><option>Development</option><option>Utilities</option><option>Other</option></select></label>
+       <label>Platform <input id="catalogPlatform" required maxlength="60" value="Windows"></label>
+       <label>Version <input id="catalogVersion" required maxlength="40" placeholder="1.0.0"></label>
+       <label class="catalog-wide">Description <textarea id="catalogDescription" required maxlength="2000" rows="4"></textarea></label>
+       <button type="submit" id="catalogSave">Save draft</button>
+      </form>
+      <div id="catalogPackage" class="muted"></div>
+      <div class="row"><input id="catalogFile" type="file" accept=".exe,.msi,.zip" aria-label="Compiled release package"><button type="button" id="catalogUpload" disabled>Upload package</button><button type="button" class="ok" id="catalogPublish" disabled>Publish free download</button><button type="button" class="danger" id="catalogUnpublish" disabled>Unpublish</button></div>
+      <div class="row"><input id="catalogR2Key" placeholder="software/public/SKU/release.exe" aria-label="Existing R2 package key"><button type="button" id="catalogAttachR2" disabled>Attach R2 package</button></div><p id="catalogStatus" class="muted" role="status"></p>
+    </section>
+    <div class="card">
+      <h2>Aethi release channel</h2>
+      <p class="muted">Publish a signed runtime bundle using release_owner.py. Existing compatible launchers check on startup. Signing private keys never belong in the browser or Worker.</p>
+      <a href="https://aethexflow.online/api/v1/aethi/releases/current" target="_blank" rel="noopener">Inspect current published release</a>
+    </div>
+    <div class="card">
+      <h2><code>scripts/</code> Folder (Hot-Toggleable Hooks)</h2>
+      <pre id="scriptsOut">Connect to inspect...</pre>
+    </div>
+  </div>
+
+  <script>
+    async function loadRecipes(){try{const r=await fetch('/owner/recipes',{headers:headers(),cache:'no-store'}),d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Registry unavailable');document.getElementById('recipeProvider').value=d.policy?.planner_provider||'';document.getElementById('recipeInstructions').value=d.policy?.instructions||'';document.getElementById('recipeRegistry').textContent=JSON.stringify({preserved:d.preserved,generated:d.generated,profileCopies:d.profiles,recentTemplates:d.templates},null,2);document.getElementById('recipeStatus').textContent='Registry loaded';}catch(e){document.getElementById('recipeStatus').textContent=e.message;}}
+    async function saveRecipePolicy(){if(!confirm('Apply these instructions to future Aethi workflow plans? Existing recipes remain unchanged.'))return;try{const r=await fetch('/owner/recipes/policy',{method:'POST',headers:headers(),body:JSON.stringify({planner_provider:document.getElementById('recipeProvider').value.trim(),instructions:document.getElementById('recipeInstructions').value,confirmed:true})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Policy update failed');await loadRecipes();document.getElementById('recipeStatus').textContent='Planning policy saved to D1';}catch(e){document.getElementById('recipeStatus').textContent=e.message;}}
+    let draftRelease=null;
+    async function presentationRequest(path,body){
+      const r=await fetch('/owner/presentation'+path,{method:body===undefined?'GET':'POST',headers:headers(),...(body===undefined?{}:{body:JSON.stringify(body)})});
+      const d=await r.json();document.getElementById('presentationStatus').textContent=JSON.stringify(d,null,2);if(!r.ok||!d.ok)throw Error(d.error||'Request failed');return d;
+    }
+    async function loadPresentation(){try{const d=await presentationRequest('');draftRelease=d.draft?.release||null;document.getElementById('presentationJson').value=JSON.stringify(d.draft?.presentation||d.active?.presentation||d.defaults,null,2);}catch(e){document.getElementById('presentationStatus').textContent=e.message;}}
+    async function stagePresentation(){try{const d=await presentationRequest('/stage',JSON.parse(document.getElementById('presentationJson').value));draftRelease=d.draft.release;document.getElementById('presentationJson').value=JSON.stringify(d.draft.presentation,null,2);}catch(e){document.getElementById('presentationStatus').textContent=e.message;}}
+    async function publishPresentation(){try{if(!draftRelease)throw Error('Stage a draft first');if(!confirm('Publish this presentation to public users?'))return;await presentationRequest('/publish',{release:draftRelease});draftRelease=null;await loadPresentation();}catch(e){document.getElementById('presentationStatus').textContent=e.message;}}
+    async function rollbackPresentation(){try{if(!confirm('Restore the previous presentation?'))return;await presentationRequest('/rollback',{});await loadPresentation();}catch(e){document.getElementById('presentationStatus').textContent=e.message;}}
+    async function uploadThumbnail(){try{const id=document.getElementById('thumbnailModule').value.trim(),file=document.getElementById('thumbnailFile').files[0];if(!/^[a-z0-9-]{1,64}$/.test(id)||!file||file.size>2097152)throw Error('Choose module ID and an image under 2 MB');const cfg=JSON.parse(document.getElementById('presentationJson').value||'{}');if(!confirm('Upload this real thumbnail to public storage?'))return;const r=await fetch('/owner/presentation/thumbnail',{method:'POST',headers:{...headers(),'Content-Type':file.type},body:file});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Upload failed');cfg.thumbnails={...(cfg.thumbnails||{}),[id]:d.hash};document.getElementById('presentationJson').value=JSON.stringify(cfg,null,2);document.getElementById('presentationStatus').textContent='Image uploaded. Stage and publish to activate.';}catch(e){document.getElementById('presentationStatus').textContent=e.message;}}
+    function headers() {
+      return { 'Content-Type': 'application/json', 'X-Admin-Key': document.getElementById('adminKey').value.trim() };
+    }
+    async function refreshState() {
+      const res = await fetch('/owner/state', { headers: headers() });
+      const data = await res.json();
+      document.getElementById('modsOut').textContent = JSON.stringify(data.modsOverlay || data, null, 2);
+      document.getElementById('scriptsOut').textContent = JSON.stringify(data.scriptsFolder || data, null, 2);
+      if(res.ok)void loadRecipes();
+      document.getElementById('previewLink').onclick=async e=>{e.preventDefault();const r=await fetch('/owner/preview-schema',{headers:headers()});document.getElementById('modsOut').textContent=JSON.stringify(await r.json(),null,2);};
+    }
+    async function sendOwnerChat() {
+      const instruction = document.getElementById('chatCmd').value.trim();
+      if (!instruction) return;
+      const res = await fetch('/owner/chat', { method: 'POST', headers: headers(), body: JSON.stringify({ instruction }) });
+      const data = await res.json();
+      alert(data.message || JSON.stringify(data));
+      document.getElementById('chatCmd').value = '';
+      refreshState();
+    }
+    async function promoteMods() {
+      const res = await fetch('/owner/mods/promote', { method: 'POST', headers: headers() });
+      alert(JSON.stringify(await res.json()));
+      refreshState();
+    }
+    async function discardMods() {
+      const res = await fetch('/owner/mods/discard', { method: 'POST', headers: headers() });
+      alert(JSON.stringify(await res.json()));
+      refreshState();
+    }
+    const ce=id=>document.getElementById('catalog'+id);
+    let catalogCurrent=null,catalogBusy=false,catalogRows=[];
+    async function catalogRequest(path,body,raw=false){
+      const r=await fetch('/owner/catalog'+path,{method:body===undefined?'GET':'POST',headers:raw?{'X-Admin-Key':headers()['X-Admin-Key'],'Content-Type':'application/octet-stream'}:headers(),...(body===undefined?{}:{body:raw?body:JSON.stringify(body)}),cache:'no-store'});
+      const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Catalog request failed');return d;
+    }
+    function catalogControls(){
+      const draft=!!catalogCurrent&&catalogCurrent.status==='draft',published=!!catalogCurrent&&catalogCurrent.status==='published';
+      ce('Save').disabled=catalogBusy||published;ce('Sku').disabled=catalogBusy||!!catalogCurrent;
+      for(const id of ['Title','Category','Platform','Version','Description'])ce(id).disabled=catalogBusy||published;
+      ce('File').disabled=catalogBusy||!draft;ce('Upload').disabled=catalogBusy||!draft;ce('R2Key').disabled=catalogBusy||!draft;ce('AttachR2').disabled=catalogBusy||!draft;ce('Publish').disabled=catalogBusy||!draft||!catalogCurrent?.package_name;ce('Unpublish').disabled=catalogBusy||!published;ce('Load').disabled=ce('New').disabled=catalogBusy;
+      for(const b of ce('List').querySelectorAll('button'))b.disabled=catalogBusy;
+    }
+    function selectCatalog(p){
+      catalogCurrent=p;ce('Form').reset();ce('Sku').value=p?.sku||'';ce('Title').value=p?.title||'';ce('Category').value=p?.category||'Utilities';ce('Platform').value=p?.platform||'Windows';ce('Version').value=p?.version||'';ce('Description').value=p?.description||'';ce('File').value='';ce('R2Key').value='';
+      ce('Package').textContent=p?.package_name?p.status+' · '+p.package_name+' · '+(p.package_size/1048576).toFixed(2)+' MiB · SHA-256 '+p.package_sha256:p?'Draft · No package uploaded':'New product';catalogControls();
+    }
+    async function refreshCatalog(keep=true){
+      const d=await catalogRequest('');catalogRows=d.products;const list=ce('List');list.replaceChildren();for(const p of catalogRows){const b=document.createElement('button');b.type='button';b.textContent=p.title+' · '+p.status;b.onclick=()=>selectCatalog(p);list.append(b);}if(!catalogRows.length)list.textContent='No products yet.';if(keep&&catalogCurrent)selectCatalog(catalogRows.find(p=>p.sku===catalogCurrent.sku)||null);
+    }
+    async function catalogAction(fn){if(catalogBusy)return;catalogBusy=true;catalogControls();ce('Status').textContent='Working…';try{await fn();ce('Status').textContent='Saved successfully.';}catch(e){ce('Status').textContent=e.message;}finally{catalogBusy=false;catalogControls();}}
+    ce('Load').onclick=()=>catalogAction(()=>refreshCatalog());
+    ce('New').onclick=()=>{selectCatalog(null);ce('Status').textContent='New product draft.';};
+    ce('Form').onsubmit=e=>{e.preventDefault();const body={sku:ce('Sku').value,title:ce('Title').value,category:ce('Category').value,platform:ce('Platform').value,version:ce('Version').value,description:ce('Description').value,revision:catalogCurrent?.revision};void catalogAction(async()=>{const d=await catalogRequest('/save',body);selectCatalog(d.product);await refreshCatalog();});};
+    ce('AttachR2').onclick=()=>{const key=ce('R2Key').value.trim();if(!key){ce('Status').textContent='Enter the exact R2 object key.';return;}if(!confirm('Attach this existing compiled package to the draft? Publication is a separate action.'))return;void catalogAction(async()=>{const d=await catalogRequest('/attach-r2',{sku:catalogCurrent.sku,revision:catalogCurrent.revision,key});selectCatalog(d.product);await refreshCatalog();});};
+    ce('Upload').onclick=()=>{const file=ce('File').files[0];if(!file){ce('Status').textContent='Select a compiled package.';return;}if(file.size>25*1048576){ce('Status').textContent='Maximum upload is 25 MiB.';return;}if(!confirm('Upload this release to a private draft? Verify that it contains no private source or paid-only files.'))return;void catalogAction(async()=>{const q=new URLSearchParams({sku:catalogCurrent.sku,filename:file.name,revision:String(catalogCurrent.revision)});const d=await catalogRequest('/upload?'+q,file,true);selectCatalog(d.product);await refreshCatalog();});};
+    ce('Publish').onclick=()=>{if(!confirm('Publish this exact package as a FREE public download? Anyone can download it.'))return;void catalogAction(async()=>{const d=await catalogRequest('/publish',{sku:catalogCurrent.sku,revision:catalogCurrent.revision});selectCatalog(d.product);await refreshCatalog();});};
+    ce('Unpublish').onclick=()=>{if(!confirm('Remove this release from public access?'))return;void catalogAction(async()=>{const d=await catalogRequest('/unpublish',{sku:catalogCurrent.sku,revision:catalogCurrent.revision});selectCatalog(d.product);await refreshCatalog();});};
+    selectCatalog(null);
+  </script>
+</body>
+</html>

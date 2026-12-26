@@ -1,0 +1,1 @@
+const search=document.getElementById('search-tools');if(search)search.addEventListener('input',()=>{let q=search.value.toLowerCase();document.querySelectorAll('#tool-catalog [data-tool]').forEach(b=>b.closest('.tool-card').style.display=b.closest('.tool-card').textContent.toLowerCase().includes(q)?'':'none')})

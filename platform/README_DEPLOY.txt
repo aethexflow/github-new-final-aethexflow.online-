@@ -1,0 +1,2 @@
+AethexFlow v1.0.0
+First deploy the actual internal block Workers from outside Cloudflare Workers Builds: npm install; npx wrangler login; npm run deploy:blocks. Then retry the connected aethexflow-gateway build using npm run deploy. Use npm run deploy:all only outside a Worker-specific connected build. See README.md for prerequisites, per-Worker commands and route migration. No placeholders or binding removals.

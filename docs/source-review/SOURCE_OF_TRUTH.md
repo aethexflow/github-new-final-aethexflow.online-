@@ -1,0 +1,22 @@
+# AethexFlow Creator Studio — owner source of truth
+
+Scope: desktop Creator Studio D1 1.1.1, independent of the website Aethi executor. This archive is an owner handover, not a buyer release or evidence of live deployment.
+
+## Authoritative files for this handover
+- `desktop/Aethi_Creator_Studio_Clean_D1.py`: exact 6,335-line source from the prior 1.1.1 handover. Preserve existing dashboard and engine. `build.cmd` and `build.py` call its embedded Nuitka builder; existing MSVC prerequisites apply.
+- `desktop/d1_product_instructions.sql` and `desktop/instructions_bundle.json`: exact existing dynamic configuration. SQL is an upsert for `video_creator`, not a license database replacement.
+- `server/AethexFlow_License_Worker_v4_1_2_Bundle.mjs`: exact stored Library copy of full license Worker v4.1.2, including D1, KV fallback, owner UI and signed package endpoints. This is a source reference, NOT verified as the current deployed Worker. No owner token or production key is supplied.
+- `verification/LICENSE_CODE_EXACT_EXTRACT.txt`: exact licensing functions with source line ranges; for inspection, not a replacement module. Use full desktop source to build.
+- `desktop/QA.txt`: historical simulated licensing + real GUI/FFmpeg results. Do not describe as live Windows activation tests.
+
+## License contract
+Base URL in current client: `https://aethexflow-license.aethexflow.workers.dev`. POST `/v1/verify` sends `key`, `product`, `hwid`; product is `video_creator`. Normalize key as `AF-` plus lowercase 64 hex digits. HWID is SHA256 of UTF-8 `aethexflow|` + trimmed Windows MachineGuid (no additional lowercase transformation). Keep formula compatible with existing keys. DPAPI protects saved key and staged export receipt. Verify returns `ok:true`, `valid:true`, matching product, integer nonnegative remaining, future `expires_at` in milliseconds, `license.hwid` matching device, `license.active:true`, plan and validated `instructions` bundle. KV fallback must contain `source:kv_fallback`, `fallback:true`, valid `snapshot_valid_until` <= expiry. POST `/v1/consume` adds `count:1` and persistent `request_id`; returns `consumed:1` and same identity/expiry/balance fields, never KV fallback. Do not debit on verify. Keep idempotent receipt for retry. Fresh start and new tasks require online verification; AI host checks prior verified in-memory state before running; GGUF is not a substitute for authoritative verification. If internet drops during export, preserve staged output and request ID; publish only after D1 consume succeeds. Do not change existing offline policy without owner decision.
+
+## Known contract gaps — do not conceal
+The archived Worker v4.1.2 verification response has no `instructions` field (both D1 and KV paths); the desktop 1.1.1 refuses it. The Worker default product seed is `aethi-creator-studio`, but the desktop product and instruction SQL are `video_creator`. Actual D1 product records may differ from defaults. Confirm live catalog and actual deployed Worker before changes. `desktop/worker-integration.md` specifies the required additive integration; it is a design note, not an implemented Worker patch. If using KV fallback, the verified configuration must also be available in a valid backup snapshot; never grant a license based on an AI response. No production changes have been made here. Existing server is not to be replaced or migrated blindly.
+
+## Owner direction
+Stable standalone Windows engine; no dependency on website chat. Owner changes supported provider routes, prompts, tool schemas, sampling and rendering settings centrally through existing D1/Worker. Preserve working dashboard, FFmpeg video quality and resource reuse. Generic remote recipes and permanent GUI configurator are requested direction, not completed features in this exact source. Avoid unnecessary dependencies, forced downloads and new limits. Public R2 should contain approved EXE and thumbnail, not owner source/instructions. Publish actual verified artifact only. Keep license server separate from public website.
+
+## Verification
+Run `python verify_sources.py` in this folder. It verifies all manifest hashes, parses Python sources, compares SQL payload to JSON after two applications in an in-memory SQLite database, and runs Node syntax checking if Node is installed. It does not execute the buyer app or call production. No real Windows EXE, live D1, live R2, GGUF inference or production browser test is represented by this archive.

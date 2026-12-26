@@ -1,0 +1,19 @@
+module,source,status
+AI chat,gateway/src/providers.ts; gateway/src/index.ts; gateway/public/index.html,Integrated existing streaming/provider implementation; responsive styles improved
+"History, accounts, devices",gateway/src/accounts.ts; gateway/src/chat-history.ts; gateway/schema.sql,Preserved existing; deployment/config required
+Dubbing Player,gateway/public/afx/creator.js; unified.js,Separate player route; existing synchronization
+Local voice cloning,gateway/public/afx/studio.js; voice-worker.js,Preserved; third-party runtime/models required
+Cloud TTS/STT/speech-to-speech,gateway/src/modules/voice.ts; gateway/public/afx/unified.js,New real inference adapter; disabled by default; short turns only
+YouTube auditor,gateway/src/youtube-audit.ts; modules/legacy-audit.mjs; modules/audit-forecast.mjs; gateway/public/afx/youtube.js; report-pdf.js,Recovered scoring/forecast and direct browser PDF; public data only
+Paid audit/license and competitor/video analysis,recovery/r8.6/netlify/functions/paid-audit.mjs; youtube-channel-comparison.mjs; youtube-video-diagnosis.mjs,Preserved original source; payment and advanced routes not ported
+Video editor,gateway/public/afx/creator.js; recovery/december-project/local-media/media_tool.py,"Browser editor preserved; FFmpeg CLI recovered, not cloud deployed"
+PDF auditor,gateway/public/afx/tool-pages.js,Existing PDF.js local audit; npm asset preparation required
+Files/ZIP workspace,gateway/public/afx/files.js; workspace.js,Existing local file inspection/edit/export
+Tools/Bots,gateway/public/afx/tool-pages.js; gateway/public/afx/creator.js; blocks/block-automation,Existing tools and workflow runtime; not full autonomous agent
+Software catalog,gateway/src/software-catalog.ts; owner-admin,Preserved R2 publishing and download
+Owner/admin and modular releases,owner-admin; gateway/src/ui-release.ts; owner; setup.mjs,Preserved; new UI modules versioned in modules.js
+Legacy animated frontend,recovery/r8.6/modern/src; recovery/r8.6/site,"Original source preserved; brand restored, full UI not ported"
+"Legacy backend, memory, automation, browser bridge",recovery/r8.6/netlify; recovery/r8.6/local-bridge; recovery/r8.6/local-companion; recovery/r8.6/supabase,Preserved; Netlify/Supabase code needs platform migration
+Native hub/offline ForgeBot,recovery/december-project/hubs,Preserved source and original local build resources; no new binaries
+"Latest project web, owner/team Access",recovery/december-project/web,Preserved independent app and auth code; not merged with gateway auth
+Licensing DLL and video build inputs,license-dll; video-studio-build,Original source/build chunks preserved; not rebuilt
