@@ -6,8 +6,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "check": "node build.mjs",
-    "build": "node build.mjs && node deploy.mjs --check",
-    "deploy": "node deploy.mjs"
+    "check": "npm --prefix .. run check",
+    "build": "npm --prefix .. run build",
+    "deploy": "npm --prefix .. run deploy"
   }
 }

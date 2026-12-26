@@ -11,11 +11,11 @@ package=root.parents[1]
 with TemporaryDirectory() as td:
     temp=Path(td);engine=SmartBuilderEngine(temp/'cache');cloud=CloudflareDeployer(engine.cache_root)
     assert cloud.resolve(package)==package
-    settings=DeploySettings(); env=settings.env()
-    assert env['AF_BRAIN_MODEL']=='@cf/google/gemma-4-26b-a4b-it'
-    assert env['AF_ROUTER_MODEL']=='@cf/zai-org/glm-4.7-flash'
-    assert env['AF_VISION_MODELS']==env['AF_BRAIN_MODEL']
-    assert 'aethexflow_admin_db' in cloud.report(package,settings)
+    settings=DeploySettings(d1_name='aethexflow-next-fixture',d1_id='12345678-1234-1234-1234-123456789abc',kv_id='f'*32,r2_bucket='aethexflow-next-fixture')
+    env=settings.env()
+    assert env['NEXT_D1_NAME']=='aethexflow-next-fixture'
+    assert 'aethexflow-next-frontend' in cloud.report(package,settings)
+    assert 'aethexflow-next-fixture' in cloud.report(package,settings)
     # Actual project archive detection and preservation of existing build output.
     z=temp/'sample.zip'
     with zipfile.ZipFile(z,'w') as f:
@@ -33,13 +33,11 @@ with TemporaryDirectory() as td:
     cloud.run=lambda args,cwd,env,log,stdin=None:calls.append((list(args),cwd,env,stdin))
     cloud.node=lambda:'node';cloud.npm=lambda:['npm'];cloud.wrangler=lambda r:['node','wrangler.js']
     cloud.check(package,settings,lambda _:None)
-    assert calls[-1][0]==['npm','run','deploy:all','--','--recipes','--check']
-    assert not any(c[0]==['npm','run','deploy:all','--','--recipes'] for c in calls)
+    assert calls[-1][0]==['npm','run','build']
+    assert not any(c[0]==['npm','run','deploy'] for c in calls)
     calls.clear();cloud.deploy(package,settings,lambda _:None)
-    assert ['node','wrangler.js','whoami'] in [c[0] for c in calls]
-    assert calls[-1][0]==['npm','run','deploy:all','--','--recipes']
+    assert calls[-1][0]==['npm','run','deploy']
     assert calls[-1][2]['AF_PUBLIC_CHAT']=='true'
-    assert calls[-1][2]['AF_ROUTER_MODEL']=='@cf/zai-org/glm-4.7-flash'
     print('PASS: package detection, model settings, persistent extraction, ZIP traversal rejection, deploy/dry-run command construction (fixture, no remote access).')
     sql=package/'AethexFlow_D1_Recipes.sql';db=sqlite3.connect(':memory:');db.executescript((package/'platform/gateway/schema.sql').read_text());db.executescript(sql.read_text());db.executescript(sql.read_text())
     assert db.execute('SELECT COUNT(*) FROM aethi_recipes').fetchone()[0]==56

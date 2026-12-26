@@ -51,4 +51,8 @@ def main():
     finally:
         srv.shutdown();srv.server_close()
     print('PASS: 130 MiB copy/hash, 260 MiB archive round trip, >1 MiB JSON, >200 files, 140-step validation, 2160p validation, 40-message local API + 8192 tokens and unrestricted default (HTTP fixture).')
+import unittest
+class CapacityTest(unittest.TestCase):
+    def test_capacity(self): main()
+
 if __name__=='__main__': main()

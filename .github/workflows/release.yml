@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       deploy:
-        description: Deploy only isolated frontend and admin
+        description: Deploy isolated frontend and admin (optional isolated media)
         type: boolean
         default: false
       build_aethi:
@@ -27,10 +27,29 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: npm run check
       - run: python tool-packs/research-media/install.py --verify-only
-      - run: npm --prefix platform install
+      - name: Resolve pinned platform dependencies
+        run: |
+          if [ ! -f platform/package-lock.json ]; then
+            npm --prefix platform install --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
+      - name: Capture generated lockfile for repository maintenance
+        run: |
+          if ! git ls-files --error-unmatch platform/package-lock.json >/dev/null 2>&1; then
+            node -e "const z=require('node:zlib'),f=require('node:fs');const s=z.gzipSync(f.readFileSync('platform/package-lock.json')).toString('base64'); for(let i=0;i<s.length;i+=800) console.log('AFX_LOCK:'+s.slice(i,i+800));"
+          fi
+      - run: npm --prefix platform ci
       - run: npm run build
+      - run: python -m pip install -r aethi-desktop/requirements.txt
+      - name: Desktop capacity, signed pairing, and workflow
+        env:
+          AETHI_TEST_PYTHON: python
+        run: npm run check:desktop
+      - name: Builder command and isolation checks
+        run: |
+          python owner-tools/smart-builder/verify_smoke.py
+          python owner-tools/smart-builder/verify_repair.py
+          python owner-tools/smart-builder/verify_builder.py
       - name: Verify workflow interaction in Chromium
         env:
           AETHI_TEST_CHROMIUM: google-chrome
@@ -55,13 +74,14 @@ jobs:
       NEXT_COMPATIBLE_SERVICE: ${{ vars.NEXT_COMPATIBLE_SERVICE }}
       NEXT_COMPATIBLE_API_KEY: ${{ secrets.NEXT_COMPATIBLE_API_KEY }}
       NEXT_MEDIA_SERVICE: ${{ vars.NEXT_MEDIA_SERVICE }}
+      NEXT_DEPLOY_MEDIA: ${{ vars.NEXT_DEPLOY_MEDIA }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm --prefix platform install
-      - run: npm run deploy
+      - run: npm --prefix platform ci
+      - run: node next-platform/deploy.mjs
   build-aethi:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build_aethi))
     needs: check
@@ -83,11 +103,12 @@ jobs:
           $exe = Join-Path $PWD 'dist/Aethi.exe'
           $p = Start-Process -FilePath $exe -ArgumentList "--build-self-test", ('"' + $report + '"') -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw 'Aethi runtime self-test failed' }
-          python -c "import json;from pathlib import Path;d=json.loads(Path('dist/runtime-check.json').read_text());assert d.get('ok') and d.get('frozen'),d"
+          python -c "import json,hashlib;from pathlib import Path;d=json.loads(Path('dist/runtime-check.json').read_text());assert d.get('ok') and d.get('frozen'),d; b=Path('dist/Aethi.exe').read_bytes();d.update(sha256=hashlib.sha256(b).hexdigest(),size=len(b));Path('dist/Aethi.release.json').write_text(json.dumps(d))"
       - uses: actions/upload-artifact@v4
         with:
           name: Aethi-next-Windows-x64
           path: |
             aethi-desktop/dist/Aethi.exe
             aethi-desktop/dist/runtime-check.json
+            aethi-desktop/dist/Aethi.release.json
           if-no-files-found: error

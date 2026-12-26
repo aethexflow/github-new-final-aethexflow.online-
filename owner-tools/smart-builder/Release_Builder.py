@@ -11,7 +11,7 @@ from project_io import digest_file, locate_deploy
 from runtime_discovery import browsers, open_browser
 from dataclasses import dataclass
 
-TITLE='AethexFlow Release Builder · 2.7.1'
+TITLE='AethexFlow Release Builder · Isolated'
 LEGACY_HASH='7dc64f35f9a09e19ad7bff4010415ecbc20dacadee081e48373e9b80760650a4'
 APP_SECRETS=('ADMIN_API_KEY','AF_RATE_SECRET','AF_CHAT_HISTORY_SECRET','YOUTUBE_API_KEY','REPLICATE_API_TOKEN')
 CF_TOKENS=('CLOUDFLARE_API_TOKEN','CF_API_TOKEN','CLOUDFLARE_API_KEY','CF_API_KEY')
@@ -21,13 +21,7 @@ class Cancelled(Exception): pass
 
 @dataclass
 class SafeSettings(DeploySettings):
-    def env(self):
-        env=super().env()
-        # This updater is for the already-configured site. Preserve its secrets.
-        for key in APP_SECRETS: env.pop(key,None)
-        if os.environ.get("AETHI_WORKERS_AI_MODELS"):
-            env["AETHI_WORKERS_AI_MODELS"]=os.environ["AETHI_WORKERS_AI_MODELS"]
-        return env
+    pass
 
 def quiet():
     return {'creationflags':subprocess.CREATE_NO_WINDOW} if os.name=='nt' else {}
@@ -45,40 +39,32 @@ def verify_exe(exe:Path, expected:str):
     return digest_file(exe)
 
 def project_details(root:Path, settings:SafeSettings):
-    config=(root/'platform/gateway/wrangler.toml').read_text(encoding='utf-8')
+    if not (root/'next-platform/deploy.mjs').is_file(): raise RuntimeError('Select the isolated main release, not a legacy gateway package.')
     version=json.loads((root/'platform/package.json').read_text(encoding='utf-8'))['version']
     source=(root/'aethi-desktop/Aethi.py').read_text(encoding='utf-8')
     match=re.search(r"^VERSION\s*=\s*['\"]([\d.]+)['\"]",source,re.M)
-    worker_version=re.search(r'^APP_VERSION\s*=\s*"([^"]+)"',config,re.M)
-    if version not in ('2.7.0','2.7.1') or not match or match[1]!='1.8.0' or not worker_version or worker_version[1]!=version:
-        raise RuntimeError('Select an AethexFlow 2.7.x package with matching gateway version and Aethi 1.8.0 source.')
-    env=settings.env()
-    def field(var, key):
-        v=env.get(var) or re.search(r'^'+key+r'\s*=\s*"([^"]+)"',config,re.M).group(1)
-        return v
-    d1=field('AF_D1_NAME','database_name');d1id=field('AF_D1_ID','database_id');kv=field('AF_KV_ID','id');bucket=field('AF_R2_BUCKET','bucket_name')
+    if not match: raise RuntimeError('Missing Aethi version.')
+    env=settings.env(root)
+    required=('NEXT_D1_NAME','NEXT_D1_ID','NEXT_KV_ID','NEXT_R2_BUCKET','OWNER_PASSWORD','NEXT_RATE_SECRET','NEXT_ADMIN_KEY','NEXT_PUBLIC_DOMAIN','NEXT_OWNER_DOMAIN')
+    missing=[key for key in required if not env.get(key)]
+    if missing: raise RuntimeError('Set these isolated release values in the project .env or environment: '+', '.join(missing))
+    def origin(name):
+        value=env[name].removeprefix('https://').rstrip('/')
+        if not re.fullmatch(r'[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+',value) or value.lower() in {'aethexflow.online','www.aethexflow.online','admin.aethexflow.online','live.aethexflow.online','license.aethexflow.online'}:
+            raise RuntimeError('Use new separate HTTPS hostnames, not a legacy gateway.')
+        return 'https://'+value.lower()
+    site,admin=origin('NEXT_PUBLIC_DOMAIN'),origin('NEXT_OWNER_DOMAIN')
+    if site==admin: raise RuntimeError('Owner and frontend origin must be distinct.')
+    d1,d1id,kv,bucket=(env[x] for x in ('NEXT_D1_NAME','NEXT_D1_ID','NEXT_KV_ID','NEXT_R2_BUCKET'))
     if not re.fullmatch(r'[-_a-zA-Z0-9]+',d1) or not re.fullmatch(r'[a-fA-F0-9-]{36}',d1id) or not re.fullmatch(r'[a-fA-F0-9]{32}',kv) or not re.fullmatch(r'[-a-z0-9]+',bucket):
-        raise RuntimeError('Project Cloudflare resource identifiers are invalid.')
+        raise RuntimeError('Invalid isolated resource identifiers.')
+    old={'aethexflow_admin_db','bd4785f5-ad95-4753-96bb-d1eb2b5e2bf7','0728f5f81a1c426eb2401fe160d10411','aethexflow-assets'}
+    if old.intersection((d1,d1id,kv,bucket)): raise RuntimeError('Legacy resources are forbidden.')
     return {'platform':version,'aethi':match[1],'database':d1,'d1_id':d1id,'kv':kv,'bucket':bucket,
-            'site':settings.site,'admin':settings.admin,'account':env.get('CLOUDFLARE_ACCOUNT_ID','Wrangler signed-in account')}
-
-def verify_download(site,expected_sha,expected_size):
-    # Validate the actual public response, not only a HEAD or R2 put return code.
-    url=site.rstrip('/')+'/api/bridge/download'
-    request=urllib.request.Request(url,headers={'Cache-Control':'no-cache','Accept-Encoding':'identity','User-Agent':'AethexFlow-Release-Builder/1.0'})
-    h=hashlib.sha256();size=0
-    with urllib.request.urlopen(request,timeout=60) as response:
-        if response.status!=200 or response.geturl()!=url:
-            raise RuntimeError('Public Aethi download returned an unexpected URL/status.')
-        while chunk:=response.read(1024*1024):
-            size+=len(chunk)
-            if size>expected_size: raise RuntimeError('Public executable exceeds expected size.')
-            h.update(chunk)
-    if size!=expected_size or h.hexdigest()!=expected_sha:
-        raise RuntimeError('Public executable hash/size does not match the selected build.')
+            'site':site,'admin':admin,'account':env.get('CLOUDFLARE_ACCOUNT_ID','Wrangler signed-in account')}
 
 class ReleaseRunner:
-    def __init__(self,engine,cloud,log,stage,confirm,exe_check=verify_exe,download_check=verify_download,login_url=None):
+    def __init__(self,engine,cloud,log,stage,confirm,exe_check=verify_exe,download_check=None,login_url=None):
         self.engine=engine;self.cloud=cloud;self.log=log;self.stage=stage;self.confirm=confirm
         self.exe_check=exe_check;self.download_check=download_check;self.login_url=login_url
         self.completed=[];self.current='';self.details={};self.sha='';self.executable=None
@@ -92,7 +78,7 @@ class ReleaseRunner:
         if root is None:raise RuntimeError('Choose the prior complete deployment ZIP or its extracted folder.')
         self.details=project_details(root,settings);d=self.details
         self.log(self.cloud.report(root,settings));self.done()
-        p=root/'platform';env=settings.env();node=self.cloud.node()
+        p=root/'platform';env=settings.env(root);node=self.cloud.node()
         self.begin(1)
         # Authenticate with the existing or cached Wrangler before installing full site dependencies.
         auth=self.cloud.login_wrangler(root,settings,self.log)
@@ -102,31 +88,9 @@ class ReleaseRunner:
             if any(env.get(key) for key in CF_TOKENS):
                 raise RuntimeError('Existing Cloudflare API credentials were rejected. Correct them or remove them before browser login.')
             self.cloud.login(root,settings,self.log,self.login_url)
-        self.cloud.install(root,settings,self.log)
-        w=self.cloud.wrangler(root)
-        self.cloud.run(w+['whoami'],p,env,self.log)
-        # Name AND UUID must match. Never silently create a new database.
-        probe=subprocess.run(w+['d1','info',d['database'],'--json'],cwd=p,env={**env,'NO_COLOR':'1','FORCE_COLOR':'0'},capture_output=True,text=True,encoding='utf-8',errors='replace',**quiet())
-        if probe.returncode!=0:
-            raise RuntimeError('D1 access check failed: '+probe.stderr.strip()[-1500:])
-        try:
-            found=json.loads(probe.stdout)
-        except json.JSONDecodeError as exc:
-            raise RuntimeError('Wrangler did not return D1 JSON; cannot safely confirm the target database.') from exc
-        # Older supported Wrangler versions return either a dict or a one-row list.
-        def contains_id(obj):
-            if isinstance(obj,dict):return any((k in ('uuid','id','database_id') and v==d['d1_id']) or contains_id(v) for k,v in obj.items())
-            if isinstance(obj,list):return any(contains_id(v) for v in obj)
-            return False
-        if not contains_id(found):
-            raise RuntimeError('D1 name and configured UUID do not match. No deployment performed.')
-        self.cloud.run(w+['r2','bucket','info',d['bucket']],p,env,self.log)
         self.done()
         self.begin(2)
-        checks=['check','check:attachments','check:consolidated']
-        if 'check:release-clean' in json.loads((p/'package.json').read_text(encoding='utf-8')).get('scripts',{}): checks.append('check:release-clean')
-        for check in checks:
-            self.cloud.run(self.cloud.npm()+['run',check],p,env,self.log)
+        self.cloud.check(root,settings,self.log)
         self.done()
         if website_only:
             self.log('[SKIP] Aethi build and public EXE replacement — website-only mode.')
@@ -157,33 +121,25 @@ class ReleaseRunner:
             self.sha=sha;self.executable=dest
             self.log('Aethi '+d['aethi']+' verified: '+str(dest)+'\nSHA-256: '+sha)
             self.done()
-        summary=(f"Website {d['platform']}"+('' if website_only else f" + Aethi {d['aethi']}")+"\n\n"+
-                 f"Account: {d['account']} (see account details in console)\n"
-                 f"D1: {d['database']} / {d['d1_id']}\nKV: {d['kv']}\n"
-                 f"R2: {d['bucket']}/aethi/releases/Aethi.exe\n"
-                 f"Website: {d['site']}\n\n" +
-                 ("This updates the existing four Workers and optional media Worker, " if env.get("AF_MEDIA_ENABLED")=="true" else "This updates the existing four Workers, ") +
-                 "imports additive D1 schema and recipes, " +
-                 ("and leaves the public EXE unchanged. " if website_only else "and replaces the public EXE. ") +
-                 "Existing routes, licensing service, secrets "
-                 "and signed update manifest will not be changed by this builder. "
-                 "Check the account and make sure you have a database backup.")
+        summary=(f"Isolated website {d['platform']}"+('' if website_only else f" + Aethi {d['aethi']}")+"\n\n"+
+                 f"Account: {d['account']}\nD1: {d['database']} / {d['d1_id']}\nKV: {d['kv']}\nR2: {d['bucket']}\nFrontend: {d['site']}\nOwner: {d['admin']}\n\n"+
+                 "Only the distinct isolated Workers and additive D1 schema/recipes will be updated. "+
+                 ("Aethi installer remains unchanged." if website_only else "The private R2 bootstrap installer will be updated and hash-verified. Signed releases remain owner-controlled."))
         if not self.confirm(summary):raise Cancelled('Cancelled before remote changes. Prepared EXE remains available.')
         self.begin(4)
-        self.cloud.run(self.cloud.npm()+['run','deploy:all','--','--recipes'],p,env,self.log)
+        self.cloud.run([node,str(root/'next-platform/deploy.mjs')],root,env,self.log)
         self.done()
         if not website_only:
             self.begin(5)
             if digest_file(dest)!=sha:raise RuntimeError('EXE was changed after approval; refusing upload.')
-            self.cloud.run(w+['r2','object','put',d['bucket']+'/aethi/releases/Aethi.exe','--remote','--file',str(dest),'--content-type','application/octet-stream'],p,env,self.log)
+            self.cloud.run([node,str(root/'publish-aethi.mjs'),str(dest)],root,env,self.log,stdin='PUBLISH\n')
             self.done()
         self.begin(6)
         args=[node,str(root/'VERIFY_LIVE.mjs'),d['site'],d['admin']]
         if website_only:args.append('--site-only')
         self.cloud.run(args,root,env,self.log)
         if not website_only:
-            self.download_check(d['site'],sha,dest.stat().st_size)
-            self.log('[OK] Public download SHA-256 matches built EXE.')
+            self.log('[OK] Private R2 installer read-back verified by publish script. Public download requires a granted account.')
         self.done()
         return root
 
@@ -227,12 +183,6 @@ class BuilderWindow:
         base=Path(__file__).resolve().parents[2]
         if locate_deploy(base)==base:
             self.project.set(str(base))
-        else:
-            for folder in (Path(__file__).resolve().parent,Path(__file__).resolve().parent.parent,Path.home()/'Downloads'):
-                for name in ('AethexFlow_Ultimate_Deploy_2.7.1.zip','AethexFlow_Ultimate_Deploy_2.7.0.zip'):
-                    f=folder/name
-                    if f.is_file():self.project.set(str(f));break
-                if self.project.get():break
         root.protocol('WM_DELETE_WINDOW',self.close);root.after(100,self.pump)
     def picker(self,frame,row,var,actions):
         line=ttk.Frame(frame);line.grid(row=row,column=0,sticky='ew',pady=(4,0));line.columnconfigure(0,weight=1)
@@ -240,7 +190,7 @@ class BuilderWindow:
         for i,(label,action) in enumerate(actions,1):
             b=ttk.Button(line,text=label,command=action);b.grid(row=0,column=i,padx=(6,0));self.buttons.append(b)
     def choose_project(self):
-        p=filedialog.askopenfilename(title='Select AethexFlow 2.7.x deploy ZIP',filetypes=[('ZIP archive','*.zip')]);self.project.set(p or self.project.get())
+        p=filedialog.askopenfilename(title='Select isolated AethexFlow deploy ZIP',filetypes=[('ZIP archive','*.zip')]);self.project.set(p or self.project.get())
     def choose_folder(self):
         p=filedialog.askdirectory(title='Select extracted release folder');self.project.set(p or self.project.get())
     def choose_exe(self):
@@ -277,7 +227,7 @@ class BuilderWindow:
             engine=SmartBuilderEngine();cloud=CloudflareDeployer(engine.cache_root)
             runner=ReleaseRunner(engine,cloud,self.log,lambda n:self.events.put(('stage',n)),self.confirm,login_url=lambda url:self.events.put(('login_url',url)))
             root=runner.run(p,e,SafeSettings(browser=browser),website_only=website_only)
-            detail='Website deploy and health endpoints verified. Public Aethi EXE was left unchanged.' if website_only else f'Release commands and public download hash verified. Aethi: {runner.executable}'
+            detail='Website deploy and health endpoints verified. Public Aethi EXE was left unchanged.' if website_only else f'Release commands and private R2 download hash verified. Aethi: {runner.executable}'
             self.events.put(('end',('success',detail+'\nDo a real signed-in chat and device pairing check.')))
         except Cancelled as exc:self.events.put(('end',('cancel',str(exc))))
         except Exception as exc:

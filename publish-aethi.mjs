@@ -7,6 +7,7 @@ import {createHash} from 'node:crypto';
 import readline from 'node:readline/promises';
 const root=path.dirname(fileURLToPath(import.meta.url));
 const platform=path.join(root,'platform');
+if(fs.existsSync(path.join(root,'.env')))process.loadEnvFile(path.join(root,'.env'));
 const bucket=process.env.NEXT_R2_BUCKET;
 if(!bucket||!/^[-a-z0-9]+$/.test(bucket)||bucket==='aethexflow-assets')throw Error('Set a new private NEXT_R2_BUCKET; legacy buckets are forbidden.');
 const args=process.argv.slice(2);
@@ -48,4 +49,10 @@ if(answer!=='PUBLISH'){console.log('Cancelled.');process.exit(0);}
 if(createHash('sha256').update(fs.readFileSync(exe)).digest('hex')!==sha)throw Error('EXE changed after approval.');
 const result=spawnSync(process.execPath,[wrangler,'r2','object','put',bucket+'/aethi/releases/Aethi.exe','--remote','--file',exe,'--content-type','application/octet-stream'],{cwd:platform,stdio:'inherit',env:process.env});
 if(result.error||result.status!==0)throw Error('R2 upload failed.');
-console.log('Upload command succeeded. Verify the new frontend installer while signed in with download permission. Publish signed updates from the owner panel.');
+const verifyDir=fs.mkdtempSync(path.join(os.tmpdir(),'afx-r2-readback-'));
+try{
+ const dest=path.join(verifyDir,'Aethi.exe');
+ const get=spawnSync(process.execPath,[wrangler,'r2','object','get',bucket+'/aethi/releases/Aethi.exe','--remote','--file',dest],{cwd:platform,stdio:'inherit',env:process.env});
+ if(get.error||get.status!==0||!fs.existsSync(dest)||fs.statSync(dest).size!==bytes.length||createHash('sha256').update(fs.readFileSync(dest)).digest('hex')!==sha)throw Error('R2 read-back verification failed.');
+}finally{fs.rmSync(verifyDir,{recursive:true,force:true});}
+console.log('Private R2 installer upload and SHA-256 read-back verified. Confirm the frontend while signed in with download permission. Publish signed updates from the owner panel.');

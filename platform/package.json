@@ -8,7 +8,7 @@
   },
   "scripts": {
     "check": "node --experimental-strip-types scripts/check.mjs",
-    "deploy": "node ../next-platform/deploy.mjs",
+    "deploy": "npm --prefix .. run deploy",
     "prepare:pdf": "node scripts/prepare-pdf.mjs",
     "postinstall": "npm run prepare:pdf",
     "check:attachments": "node --experimental-strip-types scripts/check-attachments.mjs",
@@ -17,7 +17,7 @@
     "check:workflow-ui": "node scripts/check-workflow-ui.mjs",
     "check:consolidated": "node --experimental-strip-types scripts/check-consolidated.mjs",
     "check:release-clean": "node --experimental-strip-types scripts/check-release-clean.mjs",
-    "build": "node ../next-platform/build.mjs && node ../next-platform/deploy.mjs --check"
+    "build": "npm --prefix .. run build"
   },
   "devDependencies": {
     "wrangler": "4.171.0"

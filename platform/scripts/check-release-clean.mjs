@@ -13,7 +13,7 @@ const sha=createHash('sha256').update(artifact).digest('hex');
 const manifest={schema:1,sequence:1,version:'1.8.0',assets:[{id:'aethi-windows',kind:'binary',path:'/api/v1/aethi/releases/artifacts/aethi-test',sha256:sha,size:artifact.length}]};
 const payload=Buffer.from(JSON.stringify(manifest));
 const envelope={payload:payload.toString('base64'),signature:sign(null,payload,privateKey).toString('hex')};
-const files=new Map([['aethi/releases/current.json',Buffer.from(JSON.stringify(envelope))],['aethi/releases/artifacts/aethi-test',artifact],['software/public/audit/release.exe',artifact]]);
+const files=new Map([['aethi/releases/current.json',Buffer.from(JSON.stringify(envelope))],['aethi/releases/artifacts/aethi-windows/'+sha,artifact],['software/public/audit/release.exe',artifact]]);
 const get=async k=>{const b=files.get(k);return b?{size:b.length,etag:createHash('sha256').update(b).digest('hex'),body:new Response(b).body,text:async()=>b.toString()}:null};
 const bucket={get,head:async k=>{const b=await get(k);return b?{size:b.size,etag:b.etag}:null}};
 const env={ASSETS_BUCKET:bucket,AETHI_RELEASE_PUBLIC_KEY:publicHex};

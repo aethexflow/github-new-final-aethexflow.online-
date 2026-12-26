@@ -25,8 +25,13 @@ class DeploySettings:
     kv_id: str=''
     r2_bucket: str=''
     python_path: str=''
-    def env(self) -> dict[str,str]:
+    def env(self, root: Path|None=None) -> dict[str,str]:
         env=os.environ.copy()
+        if root and (root/'.env').is_file():
+            # Node's own dotenv parser; values remain in process memory and are never logged.
+            probe=subprocess.run([node_executable(),'-e',"process.loadEnvFile(process.argv[1]);console.log(JSON.stringify(process.env))",str(root/'.env')],env=env,capture_output=True,text=True,encoding='utf-8')
+            if probe.returncode: raise RuntimeError('Unable to load project .env; check its format and Node installation.')
+            env=json.loads(probe.stdout)
         models=[s.strip() for s in (self.brain,self.router,self.fallback,self.vision) if s.strip()]
         for key, val in [('AF_BRAIN_MODEL',self.brain),('AF_ROUTER_MODEL',self.router),('AF_FALLBACK_MODEL',self.fallback),('AF_VISION_MODELS',self.vision)]:
             if val.strip(): env[key]=val.strip()
@@ -80,14 +85,18 @@ class CloudflareDeployer:
             result=proc.wait()
         if result: raise RuntimeError(f'Command failed (exit {result}): {shown}')
     def report(self,root: Path,settings: DeploySettings) -> str:
-        platform=root/'platform'; data=json.loads((platform/'package.json').read_text(encoding='utf-8'))
-        config=(platform/'gateway/wrangler.toml').read_text(encoding='utf-8')
-        def val(name):
-            m=re.search(r'^'+name+r'\s*=\s*"([^"]+)"',config,re.M); return m[1] if m else '(missing)'
-        env=settings.env(); items=[f'Platform version: {data.get("version")}','Project: '+str(root),'Node: '+str(shutil.which('node') or 'NOT FOUND'),'npm: '+str(shutil.which('npm.cmd' if os.name=='nt' else 'npm') or shutil.which('npm') or 'NOT FOUND'),'D1: '+env.get('NEXT_D1_NAME',val('database_name'))+' / '+env.get('NEXT_D1_ID',val('database_id')),'KV: '+env.get('NEXT_KV_ID',val('id')),'R2: '+env.get('NEXT_R2_BUCKET',val('bucket_name')),'Gateway: '+val('name'),'Account: '+env.get('CLOUDFLARE_ACCOUNT_ID','Wrangler signed-in account'),'Recipe file: '+str((root/'AethexFlow_D1_Recipes.sql').stat().st_size)+' bytes','Aethi executable: '+str(root/'aethi-desktop/dist/Aethi.exe')+' ('+('present' if (root/'aethi-desktop/dist/Aethi.exe').is_file() else 'not built')+')','No live deployment status inferred.']
+        env=settings.env(root)
+        items=['Isolated AethexFlow · '+str(json.loads((root/'platform/package.json').read_text(encoding='utf-8')).get('version')),
+               'Project: '+str(root),'Node: '+str(shutil.which('node') or 'NOT FOUND'),
+               'Frontend: '+env.get('NEXT_FRONTEND_WORKER','aethexflow-next-frontend'),'Owner: '+env.get('NEXT_ADMIN_WORKER','aethexflow-next-admin'),
+               'D1: '+env.get('NEXT_D1_NAME','not configured')+' / '+env.get('NEXT_D1_ID','not configured'),
+               'KV: '+env.get('NEXT_KV_ID','not configured'),'R2: '+env.get('NEXT_R2_BUCKET','not configured'),
+               'Account: '+env.get('CLOUDFLARE_ACCOUNT_ID','Wrangler signed-in account'),
+               'Aethi executable: '+str(root/'aethi-desktop/dist/Aethi.exe')+' ('+('present' if (root/'aethi-desktop/dist/Aethi.exe').is_file() else 'not built')+')',
+               'Models, limits and permissions are configured in private owner settings. No live status inferred.']
         return '\n'.join(items)
     def install(self,root: Path,settings: DeploySettings,log: Log) -> None:
-        env=settings.env(); env['npm_config_cache']=str(self.npm_cache); env['npm_config_prefer_offline']='true'
+        env=settings.env(root); env['npm_config_cache']=str(self.npm_cache); env['npm_config_prefer_offline']='true'
         platform=root/'platform'; node=self.node()
         self.run([node,'-e',"console.log('Node '+process.version)"],platform,env,log)
         # Existing complete installation is reused. Verify both exact dependency versions.
@@ -118,7 +127,7 @@ class CloudflareDeployer:
                     log('[Auth] Reusing Wrangler '+match.group(0));return [node,str(candidate)]
             except (OSError,subprocess.SubprocessError):pass
         version=json.loads((platform/'package.json').read_text(encoding='utf-8'))['devDependencies']['wrangler']
-        env=settings.env();env['npm_config_cache']=str(self.npm_cache)
+        env=settings.env(root);env['npm_config_cache']=str(self.npm_cache)
         log('[Auth] Installing only Wrangler; site/PDF dependencies are not required to sign in.')
         self.run(self.npm()+['install','--prefix',str(auth),'--prefer-offline','--no-audit','--no-fund','wrangler@'+version],auth,env,log)
         result=auth/'node_modules/wrangler/bin/wrangler.js'
@@ -126,7 +135,7 @@ class CloudflareDeployer:
         return [node,str(result)]
     def login(self,root: Path,settings: DeploySettings,log: Log,login_url=None) -> None:
         wrangler=self.login_wrangler(root,settings,log)
-        env=settings.env()
+        env=settings.env(root)
         # Avoid an inherited API token shadowing the interactive OAuth session.
         for key in ('CLOUDFLARE_API_TOKEN','CLOUDFLARE_API_KEY','CLOUDFLARE_EMAIL','CF_API_TOKEN','CF_API_KEY','CF_EMAIL'):
             if env.get(key): log('Existing '+key+' environment variable omitted for interactive OAuth only.'); env.pop(key,None)
@@ -145,24 +154,21 @@ class CloudflareDeployer:
         log('Cloudflare device login (no localhost callback). Approve in the browser within 5 minutes.')
         self.run(wrangler+['login','--device','--browser=false'],root/'platform',env,relay)
         self.run(wrangler+['whoami'],root/'platform',env,log)
-        if any(settings.env().get(k) for k in ('CLOUDFLARE_API_TOKEN','CLOUDFLARE_API_KEY','CF_API_TOKEN','CF_API_KEY')):
+        if any(settings.env(root).get(k) for k in ('CLOUDFLARE_API_TOKEN','CLOUDFLARE_API_KEY','CF_API_TOKEN','CF_API_KEY')):
             log('WARNING: deployment will use the existing API-token environment unless you remove it and restart Builder.')
     def preflight(self,root: Path,settings: DeploySettings,log: Log) -> None:
-        self.run(self.wrangler(root)+['whoami'],root/'platform',settings.env(),log)
+        self.run(self.wrangler(root)+['whoami'],root/'platform',settings.env(root),log)
     def check(self,root: Path,settings: DeploySettings,log: Log) -> None:
-        self.install(root,settings,log)
-        self.run(self.npm()+['run','build'],root,settings.env(),log)
+        self.run(self.npm()+['run','build'],root,settings.env(root),log)
         log('CHECK PASSED: isolated integration and actual Wrangler dry-run.')
     def deploy(self,root: Path,settings: DeploySettings,log: Log) -> None:
-        self.check(root,settings,log)
-        self.preflight(root,settings,log)
-        self.run(self.npm()+['run','deploy'],root,settings.env(),log)
+        self.run(self.npm()+['run','deploy'],root,settings.env(root),log)
         log('Isolated deploy commands succeeded; verify live endpoints separately.')
     def publish(self,root: Path,settings: DeploySettings,log: Log) -> None:
         exe=root/'aethi-desktop/dist/Aethi.exe'
         if not exe.is_file(): raise RuntimeError('Build and verify Aethi.exe first: '+str(exe))
         self.install(root,settings,log)
-        self.run(self.wrangler(root)+['whoami'],root/'platform',settings.env(),log)
-        self.run([self.node(),str(root/'publish-aethi.mjs'),str(exe)],root,settings.env(),log,stdin='PUBLISH\n')
+        self.run(self.wrangler(root)+['whoami'],root/'platform',settings.env(root),log)
+        self.run([self.node(),str(root/'publish-aethi.mjs'),str(exe)],root,settings.env(root),log,stdin='PUBLISH\n')
     def verify(self,root: Path,settings: DeploySettings,log: Log) -> None:
-        self.run([self.node(),str(root/'VERIFY_LIVE.mjs'),settings.site.strip(),settings.admin.strip()],root,settings.env(),log)
+        self.run([self.node(),str(root/'VERIFY_LIVE.mjs'),settings.site.strip(),settings.admin.strip()],root,settings.env(root),log)

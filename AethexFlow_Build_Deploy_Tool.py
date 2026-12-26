@@ -53,7 +53,7 @@ def detect_project_root(hint: Path | None = None) -> Path:
         Path.cwd() / "AethexFlow-Connected",
     ])
     for c in candidates:
-        if (c / "platform" / "gateway" / "wrangler.toml").is_file():
+        if (c / "next-platform" / "deploy.mjs").is_file():
             return c
     return hint.resolve() if hint else here
 
@@ -89,11 +89,10 @@ def run_preflight(root: Path) -> dict[str, object]:
     npm_ver = get_version_output(["npm", "--version"]) if shutil.which("npm") else ""
     ff_ver = get_version_output(["ffmpeg", "-version"]) if shutil.which("ffmpeg") else ""
 
-    wrangler_toml = root / "platform" / "gateway" / "wrangler.toml"
-    vars_map = parse_wrangler_vars(wrangler_toml)
+    vars_map = {key: os.environ[key] for _, key, _ in MODEL_LABELS if key in os.environ}
 
     checks = [
-        ("Project root", (root / "platform" / "gateway" / "wrangler.toml").is_file(), str(root)),
+        ("Project root", (root / "next-platform" / "deploy.mjs").is_file(), str(root)),
         ("Node.js >= 22", node_major >= 22, node_ver or "Not installed (required for Cloudflare deploy)"),
         ("npm", bool(npm_ver), npm_ver or "Not found"),
         ("Python 3.10+", sys.version_info >= (3, 10), f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"),
@@ -110,7 +109,7 @@ def build_command(action: str, root: Path) -> list[str]:
     if action == "login":
         if is_win and (root / "LOGIN_CLOUDFLARE.cmd").is_file():
             return ["cmd", "/c", str(root / "LOGIN_CLOUDFLARE.cmd")]
-        return ["npx", "wrangler", "login"]
+        return [sys.executable, str(root / "owner-tools" / "smart-builder" / "cli.py"), "login", str(root)]
     if action == "check":
         return ["cmd", "/c", "npm", "run", "build"] if is_win else ["npm", "run", "build"]
     if action == "deploy":
@@ -120,9 +119,7 @@ def build_command(action: str, root: Path) -> list[str]:
             return ["cmd", "/c", str(root / "BUILD_AETHI.cmd")]
         return [sys.executable, str(root / "owner-tools" / "smart-builder" / "cli.py"), "build-aethi", str(root)]
     if action == "publish_aethi":
-        if is_win and (root / "PUBLISH_AETHI.cmd").is_file():
-            return ["cmd", "/c", str(root / "PUBLISH_AETHI.cmd")]
-        return ["node", str(root / "publish-aethi.mjs")]
+        return [sys.executable, str(root / "owner-tools" / "smart-builder" / "cli.py"), "publish", str(root), "--yes"]
     if action == "verify_live":
         return ["node", str(root / "VERIFY_LIVE.mjs")]
     raise ValueError(f"Unknown action: {action}")
@@ -140,7 +137,7 @@ def cli_check(target: str | None) -> int:
     vars_map = report["vars"]
     for brand, env_key, role in MODEL_LABELS:
         print(f"  - {brand} ({role}) -> {vars_map.get(env_key, 'not set')}")
-    return 0 if (root / "platform" / "gateway" / "wrangler.toml").is_file() else 1
+    return 0 if report["ready_deploy"] else 1
 
 
 def launch_gui(initial_root: Path) -> int:
@@ -213,7 +210,7 @@ def launch_gui(initial_root: Path) -> int:
             actions = [
                 ("1. Cloudflare Login", "login", ELEV, TEXT),
                 ("2. Dry-Run Check", "check", ELEV, TEXT),
-                ("3. Deploy All (Workers + D1)", "deploy", ACCENT, "#ffffff"),
+                ("3. Deploy Isolated Workers + D1", "deploy", ACCENT, "#ffffff"),
                 ("4. Build Aethi 1.8 EXE", "build_aethi", ELEV, TEXT),
                 ("5. Publish Aethi.exe → R2", "publish_aethi", ELEV, TEXT),
                 ("6. Verify Live Endpoints", "verify_live", ELEV, TEXT),

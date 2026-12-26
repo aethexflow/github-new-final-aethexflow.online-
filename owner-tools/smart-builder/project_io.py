@@ -47,7 +47,7 @@ def unpack_project(archive: Path, staging: Path) -> Path:
 
 def locate_deploy(root: Path) -> Path|None:
     def valid(p: Path) -> bool:
-        return all((p/name).is_file() for name in ('platform/package.json','platform/setup.mjs','platform/gateway/wrangler.toml','platform/gateway/schema.sql','aethi-desktop/Aethi.py','AethexFlow_D1_Recipes.sql','publish-aethi.mjs','VERIFY_LIVE.mjs'))
+        return all((p/name).is_file() for name in ('platform/package.json','next-platform/deploy.mjs','package.json','platform/gateway/schema.sql','aethi-desktop/Aethi.py','AethexFlow_D1_Recipes.sql','publish-aethi.mjs','VERIFY_LIVE.mjs'))
     if valid(root): return root
     candidates=[]
     if root.is_dir():

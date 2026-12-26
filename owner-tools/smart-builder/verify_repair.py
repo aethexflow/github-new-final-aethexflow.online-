@@ -32,15 +32,13 @@ with TemporaryDirectory() as td:
     assert browser==[('https://dash.cloudflare.com/oauth2/device','test-browser.exe')]
     assert links==['https://dash.cloudflare.com/oauth2/device']
     settings=DeploySettings(d1_id='a'*36,d1_name='demo',kv_id='b'*32,r2_bucket='test-bucket')
-    assert settings.env()['AF_D1_NAME']=='demo'
-    assert settings.env()['AF_R2_BUCKET']=='test-bucket'
+    assert settings.env()['NEXT_D1_NAME']=='demo'
+    assert settings.env()['NEXT_R2_BUCKET']=='test-bucket'
     assert 'demo' in cloud.report(project,settings)
     # CLI deployment gates must not require Python desktop test dependencies.
     calls.clear();cloud.install=lambda *a:None;cloud.npm=lambda:['npm'];cloud.wrangler=lambda r:['node','wrangler.js']
     cloud.deploy(project,settings,logs.append)
-    assert ['node','wrangler.js','d1','info','demo'] in calls
-    assert ['node','wrangler.js','r2','bucket','info','test-bucket'] in calls
     assert not any('check:connect' in c or 'check:workflow' in c for c in calls)
-    assert calls[-1]==['npm','run','deploy:all','--','--recipes']
+    assert calls[-1]==['npm','run','deploy']
 assert python_candidates()
 print('PASS: nested project detection, official OAuth device URL validation, browser selection and callback, account preflight, deployment independent of desktop tests, installed Python discovery.')

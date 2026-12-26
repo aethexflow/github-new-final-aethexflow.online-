@@ -8,7 +8,14 @@ const archive=new File([await pack(entries)],'project.zip',{type:'application/zi
 const docs=await Promise.all([extract(py,signal,'compute_revenue',120000),extract(archive,signal,'process_order',120000)]);assert.match(docs[0].extracted_text,/AFX_PY_SOURCE_MARKER_782319/);assert.match(docs[1].extracted_text,/AFX_ZIP_SOURCE_MARKER_49281/);assert.doesNotMatch(docs[1].extracted_text,/PRIVATE_FIXTURE_DO_NOT_SEND/);
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'afx-attachment-test-'));const runtime=createLocalRuntime(dir);const calls=[];Object.assign(runtime.env,{AF_BRAIN_MODEL:'fixture-text',AETHI_WORKERS_AI_MODELS:'fixture-text,fixture-vision',AF_VISION_MODELS:'fixture-vision',GEMINI_API_KEY:'should-not-be-used',GEMINI_MODEL:'excluded-direct-model',WORKERS_AI:{async run(model,body){calls.push({model,body});const reply='Fixture acknowledged actual payload';return body.stream?new ReadableStream({start(c){c.enqueue(enc.encode('data: '+JSON.stringify({response:reply})+'\n\ndata: [DONE]\n\n'));c.close()}}):{response:reply};}}});
 const origin='http://localhost:8787';const request=(p,body,headers={})=>runtime.dispatch(new Request(origin+p,{method:body===undefined?'GET':'POST',headers:{origin,'content-type':'application/json',...headers},...(body===undefined?{}:{body:JSON.stringify(body)})}));
-try{const first=await request('/api/v1/ui/schema');assert.equal(first.status,200);const d=await first.json();const cred=d.credentials||d.newCredentials||d.user;let userId=cred.userId,token=cred.userToken;if(!userId||!token){const row=JSON.stringify(d);throw Error('Guest credential response shape: '+row.slice(0,350));}const auth={'X-User-Id':userId,'X-User-Token':token};
+try{
+ const guest=await request('/api/v1/ui/schema');assert.equal(guest.status,200);const d=await guest.json(),cred=d.credentials||d.newCredentials||d.user;
+ assert.ok(cred?.userId&&cred?.userToken,'guest schema credentials');
+ const guestHeaders={'X-User-Id':cred.userId,'X-User-Token':cred.userToken};
+ assert.equal((await request('/api/v1/chat',{prompt:'Guest must not call chat'},guestHeaders)).status,401);
+ const signup=await request('/api/v1/account/signup',{username:'attachment-fixture',password:'attachment-fixture-password'},guestHeaders);
+ assert.equal(signup.status,201);const cookie=signup.headers.get('set-cookie')?.split(';')[0];assert.ok(cookie);
+ const auth={Cookie:cookie};
  const models=await(await request('/api/models')).json();assert.equal(models.models.length,2);assert.equal(models.models.find(x=>x.model==='fixture-vision').vision,true);assert.ok(!models.models.some(x=>x.provider==='gemini'));
  const body={prompt:'Inspect both source files',attachments:docs,stream:true};const stream=await request('/api/v1/chat',body,auth);assert.equal(stream.status,200);const s=await stream.text();assert.match(s,/"type":"done"/);assert.match(s,/"type":"attachments"/);assert.match(s,/example\.py/);assert.match(s,/project\.zip/);
  const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXxQAAAAASUVORK5CYII=';
