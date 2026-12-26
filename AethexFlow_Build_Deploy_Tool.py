@@ -22,7 +22,7 @@ import threading
 import time
 from pathlib import Path
 
-APP_TITLE = "AethexFlow 2.7.1 — Build & Deploy Tool"
+APP_TITLE = "AethexFlow isolated — Build & Deploy Tool"
 BG = "#0d0e11"
 SURFACE = "#13151b"
 ELEV = "#1a1d26"
@@ -112,13 +112,9 @@ def build_command(action: str, root: Path) -> list[str]:
             return ["cmd", "/c", str(root / "LOGIN_CLOUDFLARE.cmd")]
         return ["npx", "wrangler", "login"]
     if action == "check":
-        if is_win and (root / "DEPLOY_CHECK.cmd").is_file():
-            return ["cmd", "/c", str(root / "DEPLOY_CHECK.cmd")]
-        return ["bash", str(root / "DEPLOY_ALL.sh"), "--check"]
+        return ["cmd", "/c", "npm", "run", "build"] if is_win else ["npm", "run", "build"]
     if action == "deploy":
-        if is_win and (root / "DEPLOY_ALL.cmd").is_file():
-            return ["cmd", "/c", str(root / "DEPLOY_ALL.cmd")]
-        return ["bash", str(root / "DEPLOY_ALL.sh")]
+        return ["cmd", "/c", str(root / "DEPLOY.cmd")] if is_win else ["npm", "run", "deploy"]
     if action == "build_aethi":
         if is_win and (root / "BUILD_AETHI.cmd").is_file():
             return ["cmd", "/c", str(root / "BUILD_AETHI.cmd")]

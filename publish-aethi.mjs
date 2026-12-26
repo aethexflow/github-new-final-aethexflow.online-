@@ -7,9 +7,8 @@ import {createHash} from 'node:crypto';
 import readline from 'node:readline/promises';
 const root=path.dirname(fileURLToPath(import.meta.url));
 const platform=path.join(root,'platform');
-const config=fs.readFileSync(path.join(platform,'gateway','wrangler.toml'),'utf8');
-const bucket=process.env.AF_R2_BUCKET||config.match(/^bucket_name = "([^"]+)"/m)?.[1];
-if(!bucket||!/^[-a-z0-9]+$/.test(bucket))throw Error('Invalid R2 bucket. Set AF_R2_BUCKET.');
+const bucket=process.env.NEXT_R2_BUCKET;
+if(!bucket||!/^[-a-z0-9]+$/.test(bucket)||bucket==='aethexflow-assets')throw Error('Set a new private NEXT_R2_BUCKET; legacy buckets are forbidden.');
 const args=process.argv.slice(2);
 if(args.length>1)throw Error('Usage: node publish-aethi.mjs [built Aethi.exe path]');
 const exe=args.length?path.resolve(args[0]):path.join(root,'aethi-desktop','dist','Aethi.exe');
@@ -44,9 +43,9 @@ if(process.platform==='win32'){
 if(createHash('sha256').update(fs.readFileSync(exe)).digest('hex')!==sha)throw Error('EXE changed during validation.');
 console.log('EXE:',exe,'\nSize:',bytes.length,'bytes\nSHA256:',sha,'\nTarget:',bucket+'/aethi/releases/Aethi.exe');
 const rl=readline.createInterface({input:process.stdin,output:process.stdout});
-const answer=await rl.question('This replaces the public Aethi download. Type PUBLISH to proceed: ');rl.close();
+const answer=await rl.question('This uploads the bootstrap installer only to the isolated private R2 bucket. Type PUBLISH to proceed: ');rl.close();
 if(answer!=='PUBLISH'){console.log('Cancelled.');process.exit(0);}
 if(createHash('sha256').update(fs.readFileSync(exe)).digest('hex')!==sha)throw Error('EXE changed after approval.');
 const result=spawnSync(process.execPath,[wrangler,'r2','object','put',bucket+'/aethi/releases/Aethi.exe','--remote','--file',exe,'--content-type','application/octet-stream'],{cwd:platform,stdio:'inherit',env:process.env});
 if(result.error||result.status!==0)throw Error('R2 upload failed.');
-console.log('Upload command succeeded. Verify https://aethexflow.online/api/bridge/download before publishing the release notice. Signed auto-update manifests are separate; follow START_HERE.md if you use them.');
+console.log('Upload command succeeded. Verify the new frontend installer while signed in with download permission. Publish signed updates from the owner panel.');
