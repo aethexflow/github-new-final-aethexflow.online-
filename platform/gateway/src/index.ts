@@ -470,7 +470,7 @@ export default {
       if(body.vision_images!==undefined&&!Array.isArray(body.vision_images))return json({ok:false,error:'Invalid image list'},400);
       const images=body.vision_images??(body.vision_image===undefined?[]:[body.vision_image]);
       const policy=chatPolicy(env);
-      if(images.some((im:any)=>typeof im!=='string'||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(im))||(policy.bodyBytes>0&&images.reduce((n:number,im:string)=>n+im.length,0)>policy.bodyBytes)||(images.length&&body.vision_consent!==true))return json({ok:false,error:'Invalid image payload or configured request budget exceeded'},400);
+      if(images.some((im:any)=>typeof im!=='string'||(policy.imageBytes>0&&im.length>policy.imageBytes)||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(im))||(policy.bodyBytes>0&&images.reduce((n:number,im:string)=>n+im.length,0)>policy.bodyBytes)||(images.length&&body.vision_consent!==true))return json({ok:false,error:'Invalid image payload or configured request budget exceeded'},400);
       const image=images.length>0;
       const attachments=body.attachments??[];
       if(!Array.isArray(attachments) || attachments.some((a:any)=>!a || typeof a.name!=='string' || typeof a.extracted_text!=='string' || typeof a.truncated!=='boolean' || typeof a.extraction_method!=='string' || !/^[a-f0-9]{64}$/i.test(a.sha256||'') || Object.keys(a).some(k=>!['name','mime','size_bytes','pages','sha256','extracted_text','truncated','extraction_method'].includes(k))))return json({ok:false,error:'Attachments must contain local extracted text and metadata only; no file upload'},400);
@@ -561,13 +561,13 @@ export default {
         const messages=body.payload?.messages;
         if(!Array.isArray(messages)||messages.length<1||messages.at(-1)?.role!=='user'||messages.some(m=>!m||typeof m!=='object'||Object.keys(m).length!==2||!['user','assistant'].includes(m.role)||typeof m.content!=='string'||!m.content.trim()))return json({ok:false,error:'Invalid local AI conversation'},400);
         const serialized=JSON.stringify(messages);
-        if(new TextEncoder().encode(serialized).length>46*1024)return json({ok:false,error:'Local AI conversation exceeds 46 KB'},400);
+        if(chatPolicy(env).contextChars>0&&serialized.length>chatPolicy(env).contextChars)return json({ok:false,error:'Owner-configured local AI context budget exceeded'},413);
         // Keep wire compatibility with Aethi Website Edition v1.5: it already
         // handles this reserved prefix before planning or executing local tools.
         goal='/aethi-local-ai '+serialized;
       }else{
         goal=body.payload?.goal;
-        if(typeof goal!=='string'||!goal.trim()||new TextEncoder().encode(goal).length>60000)return json({ok:false,error:'Invalid automation goal'},400);
+        if(typeof goal!=='string'||!goal.trim()||(chatPolicy(env).contextChars>0&&goal.length>chatPolicy(env).contextChars))return json({ok:false,error:'Invalid automation goal'},400);
       }
       const now=Date.now();let deviceId=body.deviceId;
       if(!deviceId){

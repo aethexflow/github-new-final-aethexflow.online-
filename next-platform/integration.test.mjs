@@ -4,7 +4,8 @@ import {openFile,packet,applyEdits,exportFile,record,digest} from '../platform/g
 import {pack,unzip} from '../platform/gateway/public/afx/files.js';
 const temp=mkdtempSync(join(tmpdir(),'afx-control-'));
 const base=createLocalRuntime(temp);
-const e={...base.env,OWNER_PASSWORD:'test-owner-secret',ADMIN_API_KEY:'a'.repeat(40),AF_RATE_SECRET:'b'.repeat(40),WORKERS_AI:{run:async()=>({response:'verified test reply'})}};
+const files=new Map();const bucket={async put(k,input){const data=typeof input==='string'?new TextEncoder().encode(input):new Uint8Array(await new Response(input).arrayBuffer());files.set(k,data);},async get(k){const data=files.get(k);return data?{size:data.length,body:new Response(data).body,text:async()=>new TextDecoder().decode(data),arrayBuffer:async()=>data.buffer}:null;},async head(k){const d=files.get(k);return d?{size:d.length}:null;},async delete(k){files.delete(k);}};
+const e={...base.env,ASSETS_BUCKET:bucket,OWNER_PASSWORD:'test-owner-secret',ADMIN_API_KEY:'a'.repeat(40),AF_RATE_SECRET:'b'.repeat(40),WORKERS_AI:{run:async()=>({response:'verified test reply'})}};
 const admin={...e,ROLE:'admin'},front={...e,ROLE:'frontend'};
 const request=(role,path,method='GET',body,cookie,extra={})=>{const origin='https://'+role+'.example.test';return new Request(origin+path,{method,headers:{'CF-Connecting-IP':'192.0.2.1',...(method!=='GET'?{Origin:origin}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{}),...(cookie?{Cookie:cookie}:{}),...extra},...(body!==undefined?{body:JSON.stringify(body)}:{})});};
 const call=(role,path,method,body,cookie,extra)=>worker.fetch(request(role,path,method,body,cookie,extra),role==='admin'?admin:front);
@@ -26,6 +27,10 @@ test('owner login password, owner-only assets, separate user scopes and D1 polic
  assert.throws(()=>validateSettings({OWNER_PASSWORD:'no'}));
  const signup=await call('frontend','/api/account/signup','POST',{username:'testuser',password:'test-password-123'});assert.equal(signup.status,201);userCookie=signup.headers.get('set-cookie').split(';')[0];
  assert.equal((await call('admin','/owner/settings','GET',undefined,userCookie)).status,401);
+ const accounts=await (await call('admin','/owner/download-permissions','GET',undefined,ownerCookie)).json();assert.equal(accounts.accounts.length,1);assert.equal((await call('frontend','/api/bridge/download','GET',undefined,userCookie)).status,403);
+ assert.equal((await call('admin','/owner/download-permissions','POST',{userId:accounts.accounts[0].user_id,allowed:true},ownerCookie)).status,200);
+ assert.equal((await call('frontend','/api/bridge/download','GET',undefined,userCookie)).status,503); // permission granted; no fixture artifact published
+ assert.equal((await call('frontend','/downloads%2faethi-browser-companion.zip')).status,400);
  const schema=await (await call('frontend','/api/ui/schema','GET',undefined,userCookie)).json();assert.ok(schema.ok);assert.ok(schema.blocks.length);assert.ok(!schema.blocks.some(x=>'bindingName'in x||'config'in x));
  const chat=await call('frontend','/api/v1/chat','POST',{prompt:'hello'},userCookie);assert.equal(chat.status,200);assert.equal((await chat.json()).reply,'verified test reply');
  const privateChat=await call('admin','/api/v1/chat','POST',{prompt:'hello'},ownerCookie);assert.equal(privateChat.status,200);
@@ -40,6 +45,19 @@ test('owner login password, owner-only assets, separate user scopes and D1 polic
  assert.equal((await call('frontend',p,'GET',undefined,undefined,headers)).status,401);
  assert.equal((await call('admin',p,'GET',undefined,undefined,headers)).status,200);
  assert.equal((await call('admin',p,'GET',undefined,undefined,headers)).status,401);
+ const signing=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);
+ const publicKey=Buffer.from(await crypto.subtle.exportKey('raw',signing.publicKey)).toString('hex');
+ assert.equal((await call('admin','/owner/settings','POST',{AETHI_RELEASE_PUBLIC_KEY:publicKey},ownerCookie)).status,200);
+ const raw=new TextEncoder().encode('test artifact bytes'),sha=await digest(raw);
+ const upload=await worker.fetch(new Request('https://admin.example.test/owner/releases/stage?id=aethi-test&sha256='+sha,{method:'POST',headers:{Origin:'https://admin.example.test',Cookie:ownerCookie,'CF-Connecting-IP':'192.0.2.1','Content-Type':'application/octet-stream'},body:raw}),admin);
+ assert.equal(upload.status,200);
+ const m={schema:1,sequence:1,version:'1.0.0',assets:[{id:'aethi-test',kind:'binary',path:'/api/v1/aethi/releases/artifacts/aethi-test',sha256:sha,size:raw.length}]};
+ const payload=new TextEncoder().encode(JSON.stringify(m)),signature=Buffer.from(await crypto.subtle.sign('Ed25519',signing.privateKey,payload)).toString('hex');
+ const release={payload:Buffer.from(payload).toString('base64'),signature};
+ assert.equal((await call('admin','/owner/releases/publish','POST',release,ownerCookie)).status,200);
+ const asset=await call('frontend',m.assets[0].path,'GET',undefined,userCookie);assert.equal(asset.status,200);assert.equal(await digest(new Uint8Array(await asset.arrayBuffer())),sha);
+ assert.equal((await call('frontend',m.assets[0].path)).status,401);
+ assert.equal((await call('admin','/owner/releases/publish','POST',release,ownerCookie)).status,409);
 });
 test('ZIP packet roundtrip preserves bytes and detects conflicting edits',async()=>{
  const original=new Map([['source.py',record(new Blob(['print(1)']))],['asset.bin',record(new Blob([Uint8Array.of(0,1,255)]))]]);

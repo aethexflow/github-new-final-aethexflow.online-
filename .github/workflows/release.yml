@@ -31,6 +31,10 @@ jobs:
       - run: python tool-packs/research-media/install.py --verify-only
       - run: npm --prefix platform install
       - run: npm run build
+      - name: Verify workflow interaction in Chromium
+        env:
+          AETHI_TEST_CHROMIUM: google-chrome
+        run: node platform/scripts/check-workflow-ui.mjs
   deploy:
     if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/aethexflow-next-isolated'
     needs: check
@@ -59,7 +63,7 @@ jobs:
       - run: npm --prefix platform install
       - run: npm run deploy
   build-aethi:
-    if: github.event_name == 'workflow_dispatch' && inputs.build_aethi && github.ref == 'refs/heads/aethexflow-next-isolated'
+    if: github.ref == 'refs/heads/aethexflow-next-isolated' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build_aethi))
     needs: check
     runs-on: windows-latest
     defaults:

@@ -74,7 +74,7 @@ MAX_ZIP = policy.cap("archive_bytes")
 MAX_STEPS = policy.cap("local_plan_steps")
 POLL = policy.get("poll_seconds")
 TASK_CONTEXT_PREFIX = "/aethi-task-v1 "
-MAX_CONTEXT = 60_000  # signed task envelope boundary, not local execution capacity
+MAX_CONTEXT = policy.cap("local_text_bytes")
 MODEL_EXTENSIONS = {'.gguf', '.onnx', '.safetensors', '.bin', '.tflite', '.litertlm', '.task', '.xml'}
 SKIP_DIRS = {'windows','winsxs','node_modules','.git','.venv','venv','site-packages','appdata','program files','program files (x86)','programdata','$recycle.bin','system volume information','recovery'}
 
@@ -1133,8 +1133,8 @@ def unpack_task(value):
     raw=json.loads(value[len(TASK_CONTEXT_PREFIX):])
     if not isinstance(raw,dict) or set(raw)-{'goal','history','steps'}: raise AethiError('Invalid task envelope.')
     goal=raw.get('goal'); history=raw.get('history',[])
-    if not isinstance(goal,str) or not goal.strip() or len(goal.encode())>MAX_CONTEXT: raise AethiError('Invalid task objective.')
-    if not isinstance(history,list) or len(compact(history))>MAX_CONTEXT: raise AethiError('Invalid task context.')
+    if not isinstance(goal,str) or not goal.strip() or (MAX_CONTEXT and len(goal.encode())>MAX_CONTEXT): raise AethiError('Invalid task objective.')
+    if not isinstance(history,list) or (MAX_CONTEXT and len(compact(history))>MAX_CONTEXT): raise AethiError('Invalid task context.')
     if any(not isinstance(m,dict) or set(m)!={'role','content'} or m['role'] not in ('user','assistant') or not isinstance(m['content'],str) for m in history): raise AethiError('Invalid conversation context.')
     steps=validate_plan(raw['steps']) if 'steps' in raw else None
     return goal,history,steps

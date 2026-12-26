@@ -7,7 +7,7 @@ export async function runTool(request:Request,env:any){
  if(request.headers.get("Origin")!==new URL(request.url).origin)return reply({ok:false,error:"Same-origin request required"},403);
  if(env.AF_PUBLIC_CHAT!=="true")return reply({ok:false,error:"AI tools are disabled by the operator."},403);
  const b:any=await request.json().catch(()=>null);
- if(!b||!["channel-audit","summarize","translate","workflow"].includes(b.tool)||typeof b.input!=="string"||!b.input.trim()||b.input.length>12000)return reply({ok:false,error:"Invalid tool request"},400);
+ if(!b||!["channel-audit","summarize","translate","workflow"].includes(b.tool)||typeof b.input!=="string"||!b.input.trim()||(Number(env.AF_CHAT_CONTEXT_CHARS)>0&&b.input.length>Number(env.AF_CHAT_CONTEXT_CHARS)))return reply({ok:false,error:"Invalid tool request"},400);
  if(b.tool==='workflow')return workflow(request,env,b,step=>runTool(new Request(request.url,{method:'POST',headers:{'Content-Type':'application/json','Origin':new URL(request.url).origin},body:JSON.stringify(step),signal:request.signal}),env));
  const p=providers(env).find(x=>x.provider==="workers-ai"&&x.model===env.AF_BRAIN_MODEL)||providers(env)[0];
  if(!p)return reply({ok:false,error:"No AI provider configured"},503);

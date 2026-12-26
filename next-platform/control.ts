@@ -3,7 +3,8 @@ import owner from '../platform/owner-admin/src/index.ts';
 import automation from '../platform/blocks/block-automation/src/index.ts';
 import video from '../platform/blocks/block-video-plan/src/index.ts';
 import {accountIdentity, cookieToken, OWNER_UID} from '../platform/gateway/src/accounts.ts';
-import {timingSafeEqual} from 'node:crypto';
+import {timingSafeEqual,createHash} from 'node:crypto';
+import {verifyReleaseEnvelope} from '../platform/gateway/src/release-feed.ts';
 const json=(data:any,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});
 const hash=async(s:string)=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))).toString('hex');
 const rand=()=>Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('hex');
@@ -12,7 +13,7 @@ export const defaults:any={
  AF_PUBLIC_CHAT:'true',AF_PUBLIC_BLOCKS:'true',AF_SIGNUP_ENABLED:'false',AF_DOWNLOAD_REQUIRE_GRANT:'true',
  AF_AI_MAX_OUTPUT_TOKENS:'0',AF_CHAT_CONTEXT_CHARS:'0',AF_CHAT_BODY_BYTES:'0',AF_IMAGE_BYTES:'0',AF_API_PER_MINUTE:'0',AF_CHAT_PER_MINUTE:'0',AF_GLOBAL_CHAT_PER_MINUTE:'0',
  AF_GENERATE_PER_MINUTE:'0',AF_MEDIA_PER_MINUTE:'0',AF_TOOLS_PER_MINUTE:'0',AF_VOICE_PER_MINUTE:'0',AF_CHAT_TTL_HOURS:'24',
- AETHI_WORKERS_AI_MODELS:'',AF_BRAIN_MODEL:'',AF_ROUTER_MODEL:'',AF_FALLBACK_MODEL:'',AF_VISION_MODELS:'',AF_AI_GATEWAY_ID:'',AF_GATEWAY_MODELS:'',AF_COMPATIBLE_MODELS:'',AF_OWNER_CHAT_INSTRUCTIONS:'',
+ AETHI_WORKERS_AI_MODELS:'',AF_BRAIN_MODEL:'',AF_ROUTER_MODEL:'',AF_FALLBACK_MODEL:'',AF_VISION_MODELS:'',AF_AI_GATEWAY_ID:'',AF_GATEWAY_MODELS:'',AF_COMPATIBLE_MODELS:'',AF_OWNER_CHAT_INSTRUCTIONS:'',AETHI_RELEASE_PUBLIC_KEY:'',
  AF_VOICE_ENABLED:'false',AF_STT_MODEL:'',AF_TTS_MODEL_EN:'',AF_TTS_MODEL_ES:'',AF_TTS_MODEL_UR:'',AF_IMAGE_MODEL:'',AF_VIDEO_MODEL:'',AF_WORKERS_IMAGE_MODEL:'',AF_MEDIA_ENABLED:'false'
 };
 const bools=new Set(['AF_PUBLIC_CHAT','AF_PUBLIC_BLOCKS','AF_SIGNUP_ENABLED','AF_VOICE_ENABLED','AF_MEDIA_ENABLED','AF_DOWNLOAD_REQUIRE_GRANT']);
@@ -24,6 +25,7 @@ export function validateSettings(input:any){
   if(!Object.hasOwn(defaults,k)||typeof v!=='string')throw Error('Unknown or invalid setting: '+k);
   if(bools.has(k)&&!['true','false'].includes(v))throw Error(k+' must be true or false');
   if(nums.has(k)&&(!/^\d+$/.test(v)||!Number.isSafeInteger(Number(v))||(k==='AF_CHAT_TTL_HOURS'&&Number(v)<1)))throw Error(k+' must be a valid integer');
+  if(k==='AETHI_RELEASE_PUBLIC_KEY'&&v&&!/^[a-f0-9]{64}$/.test(v))throw Error('Release public key must be 64 hex characters');
   values[k]=v;
  }return values;
 }
@@ -58,7 +60,7 @@ const protectedDownload=(p:string)=>p.startsWith('/downloads/')||p==='/api/bridg
 export default {
  async fetch(r:Request,base:any){
   try{
-   const u=new URL(r.url),p=u.pathname.replace(/^\/api\/v1\//,'/api/'),isOwner=base.ROLE==='admin';
+   const u=new URL(r.url);if(/%(?:2f|5c|2e|25)/i.test(u.pathname))return json({ok:false,error:'Invalid path'},400);const p=decodeURIComponent(u.pathname).replace(/^\/api\/v1\//,'/api/'),isOwner=base.ROLE==='admin';
    if(!isOwner&&(p.startsWith('/owner')||p.startsWith('/owner-panel')))return json({ok:false,error:'Not found'},404);
    if(isOwner&&p==='/owner-auth/login')return await ownerLogin(r,base);
    if(p==='/desk/chat'||p==='/commands')return Response.redirect(u.origin+'/chat',302);
@@ -92,6 +94,29 @@ export default {
     if(b.allowed)await e.DB.prepare('INSERT OR IGNORE INTO afx_download_grants(user_id) VALUES(?)').bind(b.userId).run();else await e.DB.prepare('DELETE FROM afx_download_grants WHERE user_id=?').bind(b.userId).run();
     return json({ok:true});
    }
+   if(isOwner&&p==='/owner/releases/stage'){
+    if(r.method!=='POST'||r.headers.get('Origin')!==u.origin)return json({ok:false,error:'Forbidden'},403);
+    const id=u.searchParams.get('id')||'',expected=u.searchParams.get('sha256')||'';
+    if(!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id)||!(/^[a-f0-9]{64}$/).test(expected)||!r.body)return json({ok:false,error:'Invalid artifact upload'},400);
+    const key='aethi/releases/artifacts/'+id+'/'+expected;
+    // The hash-addressed staging key cannot overwrite another version of a released asset.
+    const tmp='aethi/releases/staging/'+crypto.randomUUID();
+    await e.ASSETS_BUCKET.put(tmp,r.body);
+    const object=await e.ASSETS_BUCKET.get(tmp);if(!object)return json({ok:false,error:'Staging failed'},503);
+    const reader=object.body.getReader(),hasher=createHash('sha256');try{while(true){const x=await reader.read();if(x.done)break;hasher.update(x.value);}}finally{reader.releaseLock();}
+    if(hasher.digest('hex')!==expected){await e.ASSETS_BUCKET.delete(tmp);return json({ok:false,error:'Artifact hash mismatch'},400);}
+    const verified=await e.ASSETS_BUCKET.get(tmp);await e.ASSETS_BUCKET.put(key,verified.body,{httpMetadata:{contentType:'application/octet-stream'}});await e.ASSETS_BUCKET.delete(tmp);
+    return json({ok:true,id,sha256:expected,size:object.size});
+   }
+   if(isOwner&&p==='/owner/releases/publish'){
+    if(r.method!=='POST'||r.headers.get('Origin')!==u.origin)return json({ok:false,error:'Forbidden'},403);
+    let release;try{release=await verifyReleaseEnvelope(e,await r.json());}catch{return json({ok:false,error:'Invalid signature or manifest; configure the pinned public key'},400);}
+    const active=await e.ASSETS_BUCKET.get('aethi/releases/current.json');
+    if(active){try{const current=await verifyReleaseEnvelope(e,JSON.parse(await active.text()));if(release.manifest.sequence<=current.manifest.sequence)return json({ok:false,error:'Release sequence must increase'},409);}catch{return json({ok:false,error:'Current release could not be verified'},409);}}
+    for(const a of release.manifest.assets){const item=await e.ASSETS_BUCKET.get('aethi/releases/artifacts/'+a.id+'/'+a.sha256);if(!item||item.size!==a.size)return json({ok:false,error:'Missing or incorrect artifact: '+a.id},409);const reader=item.body.getReader(),hasher=createHash('sha256');try{while(true){const x=await reader.read();if(x.done)break;hasher.update(x.value);}}finally{reader.releaseLock();}if(hasher.digest('hex')!==a.sha256)return json({ok:false,error:'Artifact integrity mismatch: '+a.id},409);}
+    await e.ASSETS_BUCKET.put('aethi/releases/current.json',JSON.stringify(release.envelope),{httpMetadata:{contentType:'application/json'}});
+    return json({ok:true,version:release.manifest.version,sequence:release.manifest.sequence});
+   }
    if(isOwner&&p==='/owner/modules'){
     if(r.method==='GET'){const rows=await e.DB.prepare('SELECT id,name,version,enabled,sort_order FROM blocks ORDER BY sort_order').all();return json({ok:true,modules:rows.results});}
     if(r.method!=='POST'||r.headers.get('Origin')!==u.origin)return json({ok:false,error:'Forbidden'},403);
@@ -99,6 +124,7 @@ export default {
     const changed=await e.DB.prepare('UPDATE blocks SET enabled=?,sort_order=? WHERE id=?').bind(b.enabled?1:0,b.sortOrder,b.id).run();
     await e.BLOCK_CACHE.delete('ui:blocks:v1.0');return changed.meta.changes?json({ok:true}):json({ok:false,error:'Unknown module'},404);
    }
+   if(isOwner&&p==='/owner/aethi/releases')return json({ok:false,error:'Use the signed release publisher'},410);
    if(isOwner&&p.startsWith('/owner/')){
     if(!e.ADMIN_API_KEY)return json({ok:false,error:'Admin service not configured'},503);
     if(!['GET','HEAD'].includes(r.method)&&r.headers.get('Origin')!==u.origin)return json({ok:false,error:'Forbidden'},403);

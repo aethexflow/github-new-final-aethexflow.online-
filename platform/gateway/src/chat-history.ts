@@ -84,8 +84,8 @@ export async function chatHistory(request:Request,env:any,uid:string){
       const [iv,cipher]=await titleCipher(key,uid,id,body.title.trim());
       if(body.action==='create'){
         await env.DB.prepare('DELETE FROM chat_threads_v2 WHERE user_id=? AND expires_at<=?').bind(uid,now).run();
-        const row=await env.DB.prepare('INSERT INTO chat_threads_v2(user_id,thread_id,updated_at,expires_at,title_iv,title_cipher) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM chat_threads_v2 WHERE user_id=? AND expires_at>?)<199 RETURNING thread_id').bind(uid,id,now,now+TTL,iv,cipher,uid,now).first();
-        if(!row)return fail('Conversation archive is full; delete a conversation first',409);
+        const row=await env.DB.prepare('INSERT INTO chat_threads_v2(user_id,thread_id,updated_at,expires_at,title_iv,title_cipher) VALUES(?,?,?,?,?,?) RETURNING thread_id').bind(uid,id,now,now+TTL,iv,cipher).first();
+        if(!row)return fail('Conversation could not be created',503);
       }else if(id==='inbox'){
         await env.DB.prepare('INSERT INTO chat_threads_v2(user_id,thread_id,updated_at,expires_at,title_iv,title_cipher) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,thread_id) DO UPDATE SET title_iv=excluded.title_iv,title_cipher=excluded.title_cipher,expires_at=MAX(expires_at,excluded.expires_at)').bind(uid,id,now,now+TTL,iv,cipher).run();
       }else{

@@ -113,7 +113,7 @@ VALUES
   1,
   1,
   '{"tabLabel":"Ask Aethi","badge":"Edge + Local","description":"Privacy-first AI copilot routed through Aethi persona.","fields":[{"name":"prompt","label":"Message","type":"textarea","placeholder":"Ask Aethi to plan a workflow, summarize data, or queue a local PC task...","required":true},{"name":"mode","label":"Execution Mode","type":"select","options":["auto","edge","local-aethi"],"default":"auto"}],"submitLabel":"Send to Aethi"}',
-  '{"maxTokens":1024}'
+  '{}'
 ),
 (
   'automation',
