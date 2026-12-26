@@ -8,24 +8,16 @@
   },
   "scripts": {
     "check": "node --experimental-strip-types scripts/check.mjs",
-    "deploy": "node setup.mjs",
-    "deploy:all": "node setup.mjs --all",
-    "deploy:blocks": "node setup.mjs --blocks",
-    "deploy:automation": "node setup.mjs --automation",
-    "deploy:video-plan": "node setup.mjs --video-plan",
-    "deploy:admin": "node setup.mjs --admin",
+    "deploy": "node ../next-platform/deploy.mjs",
     "prepare:pdf": "node scripts/prepare-pdf.mjs",
     "postinstall": "npm run prepare:pdf",
-    "deploy:media": "node setup.mjs --media",
     "check:attachments": "node --experimental-strip-types scripts/check-attachments.mjs",
     "check:connect": "node --experimental-strip-types scripts/check-aethi-connect.mjs",
     "check:workflow": "node --experimental-strip-types scripts/check-workflow.mjs",
     "check:workflow-ui": "node scripts/check-workflow-ui.mjs",
     "check:consolidated": "node --experimental-strip-types scripts/check-consolidated.mjs",
     "check:release-clean": "node --experimental-strip-types scripts/check-release-clean.mjs",
-    "build": "node setup.mjs --gateway --check",
-    "build:all": "node setup.mjs --all --check",
-    "check:ci": "npm run check && npm run check:attachments && npm run check:connect && npm run check:workflow && npm run check:consolidated && npm run check:release-clean && node --experimental-strip-types scripts/check-agent.mjs"
+    "build": "node ../next-platform/build.mjs && node ../next-platform/deploy.mjs --check"
   },
   "devDependencies": {
     "wrangler": "4.171.0"

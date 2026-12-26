@@ -1,20 +1,2 @@
-name = "aethexflow-block-media"
-main = "src/index.ts"
-compatibility_date = "2026-12-11"
-workers_dev = false
-preview_urls = false
-
-[[containers]]
-class_name = "MediaContainer"
-scheduling_policy = "durable_object"
-
-[containers.images.base]
-dockerfile = "./Dockerfile"
-
-[[durable_objects.bindings]]
-name = "MEDIA"
-class_name = "MediaContainer"
-
-[exports.MediaContainer]
-type = "durable-object"
-storage = "sqlite"
+# This isolated branch uses generated role-specific configuration.
+# Run npm run deploy from repository root; do not invoke this file directly.

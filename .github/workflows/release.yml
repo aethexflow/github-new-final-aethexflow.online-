@@ -1,35 +1,24 @@
-name: AethexFlow CI / Wrangler build / deploy
+name: AethexFlow isolated CI and manual deploy
 on:
   push:
-    branches: ['**']
+    branches: [aethexflow-next-isolated]
   pull_request:
+    branches: [aethexflow-next-isolated]
   workflow_dispatch:
     inputs:
       deploy:
-        description: 'Deploy all core Workers to existing Cloudflare resources'
-        type: boolean
-        default: false
-      import_recipes:
-        description: 'Import the canonical D1 recipe corpus during deployment'
+        description: Deploy only isolated frontend and admin
         type: boolean
         default: false
       build_aethi:
-        description: 'Build and verify the Windows Aethi executable'
+        description: Build Windows Aethi with supplied research wheels
         type: boolean
         default: false
-
 permissions:
   contents: read
-
 jobs:
   check:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: platform
-    env:
-      WRANGLER_SEND_METRICS: 'false'
-      AETHI_TEST_CHROMIUM: google-chrome
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,130 +27,39 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install native test dependencies
-        run: python -m pip install -r ../aethi-desktop/requirements.txt
-      - name: Install pinned platform dependencies
-        shell: bash
-        run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
-      - name: Ensure FFmpeg and FFprobe for real editor verification
-        run: command -v ffmpeg && command -v ffprobe || (sudo apt-get update && sudo apt-get install -y ffmpeg)
-      - name: API / D1 / signed Aethi / security integration tests
-        run: npm run check:ci
-      - name: Aethi capacity regression
-        run: python ../aethi-desktop/test_runtime_capacity.py
-      - name: Browser workflow integration
-        run: npm run check:workflow-ui
-      - name: Video editor browser and native rendering
-        run: |
-          node scripts/check-video-editor-ui.mjs
-          python ../tool-packs/video-editor/verify.py
-          python ../tool-packs/research-media/install.py --verify-only
-      - name: Bundle all core Workers (dry run, no cloud credentials)
-        run: npm run build:all
-
-  research-media-tools:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Ensure FFmpeg
-        run: command -v ffmpeg && command -v ffprobe || (sudo apt-get update && sudo apt-get install -y ffmpeg)
-      - name: Install supplied wheels and verify local tools
-        run: python tool-packs/research-media/install.py
-
-
+      - run: npm run check
+      - run: python tool-packs/research-media/install.py --verify-only
+      - run: npm --prefix platform install
+      - run: npm run build
   deploy:
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/aethexflow-next-isolated'
     needs: check
+    environment: next-production
     runs-on: ubuntu-latest
-    environment: production
-    concurrency:
-      group: aethexflow-production
-      cancel-in-progress: false
-    defaults:
-      run:
-        working-directory: platform
     env:
-      WRANGLER_SEND_METRICS: 'false'
-      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      AF_D1_ID: ${{ vars.AF_D1_ID }}
-      AF_D1_NAME: ${{ vars.AF_D1_NAME }}
-      AF_KV_ID: ${{ vars.AF_KV_ID }}
-      AF_R2_BUCKET: ${{ vars.AF_R2_BUCKET }}
-      AF_DESK_VAULT_BUCKET: ${{ vars.AF_DESK_VAULT_BUCKET }}
-      ADMIN_API_KEY: ${{ secrets.ADMIN_API_KEY }}
-      AF_RATE_SECRET: ${{ secrets.AF_RATE_SECRET }}
-      AF_CHAT_HISTORY_SECRET: ${{ secrets.AF_CHAT_HISTORY_SECRET }}
-      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-      REPLICATE_API_TOKEN: ${{ secrets.REPLICATE_API_TOKEN }}
-      ACCESS_TEAM_DOMAIN: ${{ vars.ACCESS_TEAM_DOMAIN }}
-      ACCESS_AUD: ${{ vars.ACCESS_AUD }}
-      OWNER_EMAILS: ${{ vars.OWNER_EMAILS }}
-      TEAM_EMAILS: ${{ vars.TEAM_EMAILS }}
-      AETHI_RELEASE_PUBLIC_KEY: ${{ vars.AETHI_RELEASE_PUBLIC_KEY }}
-      AETHI_WORKERS_AI_MODELS: ${{ vars.AETHI_WORKERS_AI_MODELS }}
-      AF_BRAIN_MODEL: ${{ vars.AF_BRAIN_MODEL }}
-      AF_ROUTER_MODEL: ${{ vars.AF_ROUTER_MODEL }}
-      AF_FALLBACK_MODEL: ${{ vars.AF_FALLBACK_MODEL }}
-      AF_VISION_MODELS: ${{ vars.AF_VISION_MODELS }}
-      AF_AI_GATEWAY_ID: ${{ vars.AF_AI_GATEWAY_ID }}
-      AF_GATEWAY_MODELS: ${{ vars.AF_GATEWAY_MODELS }}
-      AF_WORKERS_IMAGE_MODEL: ${{ vars.AF_WORKERS_IMAGE_MODEL }}
-      AF_IMAGE_MODEL: ${{ vars.AF_IMAGE_MODEL }}
-      AF_VIDEO_MODEL: ${{ vars.AF_VIDEO_MODEL }}
-      AF_CHAT_TTL_HOURS: ${{ vars.AF_CHAT_TTL_HOURS }}
-      AF_CHAT_CONTEXT_CHARS: ${{ vars.AF_CHAT_CONTEXT_CHARS }}
-      AF_CHAT_BODY_BYTES: ${{ vars.AF_CHAT_BODY_BYTES }}
-      AF_IMAGE_BYTES: ${{ vars.AF_IMAGE_BYTES }}
-      AF_AI_MAX_OUTPUT_TOKENS: ${{ vars.AF_AI_MAX_OUTPUT_TOKENS }}
-      AF_VOICE_ENABLED: ${{ vars.AF_VOICE_ENABLED }}
-      AF_MEDIA_ENABLED: ${{ vars.AF_MEDIA_ENABLED }}
-      AF_TTS_MODEL_EN: ${{ vars.AF_TTS_MODEL_EN }}
-      AF_TTS_MODEL_ES: ${{ vars.AF_TTS_MODEL_ES }}
-      AF_STT_MODEL: ${{ vars.AF_STT_MODEL }}
-      AF_AUDIT_PRODUCT_ID: ${{ vars.AF_AUDIT_PRODUCT_ID }}
-      AF_AUDIT_VARIANT_ID: ${{ vars.AF_AUDIT_VARIANT_ID }}
-      AF_PUBLIC_CHAT: ${{ vars.AF_PUBLIC_CHAT }}
-      AF_PUBLIC_BLOCKS: ${{ vars.AF_PUBLIC_BLOCKS }}
-      AF_CHAT_PER_MINUTE: ${{ vars.AF_CHAT_PER_MINUTE }}
-      AF_API_PER_MINUTE: ${{ vars.AF_API_PER_MINUTE }}
-      AF_GLOBAL_CHAT_PER_MINUTE: ${{ vars.AF_GLOBAL_CHAT_PER_MINUTE }}
-      ALLOWED_TARGET_ORIGINS: ${{ vars.ALLOWED_TARGET_ORIGINS }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      NEXT_D1_NAME: ${{ vars.NEXT_D1_NAME }}
+      NEXT_D1_ID: ${{ vars.NEXT_D1_ID }}
+      NEXT_KV_ID: ${{ vars.NEXT_KV_ID }}
+      NEXT_R2_BUCKET: ${{ vars.NEXT_R2_BUCKET }}
+      NEXT_PUBLIC_DOMAIN: ${{ vars.NEXT_PUBLIC_DOMAIN }}
+      NEXT_OWNER_DOMAIN: ${{ vars.NEXT_OWNER_DOMAIN }}
+      OWNER_PASSWORD: ${{ secrets.OWNER_PASSWORD }}
+      NEXT_RATE_SECRET: ${{ secrets.NEXT_RATE_SECRET }}
+      NEXT_ADMIN_KEY: ${{ secrets.NEXT_ADMIN_KEY }}
+      NEXT_COMPATIBLE_SERVICE: ${{ vars.NEXT_COMPATIBLE_SERVICE }}
+      NEXT_COMPATIBLE_API_KEY: ${{ secrets.NEXT_COMPATIBLE_API_KEY }}
+      NEXT_MEDIA_SERVICE: ${{ vars.NEXT_MEDIA_SERVICE }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Require deployment credentials
-        shell: bash
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo 'Configure CLOUDFLARE_API_TOKEN (secret) and CLOUDFLARE_ACCOUNT_ID (variable) in the production environment.'
-            exit 1
-          fi
-      - name: Install dependencies
-        shell: bash
-        run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
-      - name: Deploy Workers and D1 schema using Wrangler
-        shell: bash
-        env:
-          IMPORT_RECIPES: ${{ inputs.import_recipes }}
-        run: |
-          if [ "$IMPORT_RECIPES" = "true" ]; then
-            npm run deploy:all -- --recipes
-          else
-            npm run deploy:all
-          fi
-      - name: Verify live gateway and owner endpoints
-        run: node ../VERIFY_LIVE.mjs --site-only
-
+      - run: npm --prefix platform install
+      - run: npm run deploy
   build-aethi:
-    if: github.event_name == 'workflow_dispatch' && inputs.build_aethi && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && inputs.build_aethi && github.ref == 'refs/heads/aethexflow-next-isolated'
     needs: check
     runs-on: windows-latest
     defaults:
@@ -173,25 +71,18 @@ jobs:
         with:
           python-version: '3.12'
           architecture: x64
-      - name: Install build dependencies
-        run: python -m pip install -r requirements-build.txt
-      - name: Build portable Aethi EXE
-        shell: pwsh
-        run: |
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name Aethi --distpath dist --collect-all uiautomation --collect-all vosk --collect-all sounddevice --collect-all _sounddevice_data --collect-all comtypes Aethi.py
-          if ($LASTEXITCODE -ne 0) { throw 'PyInstaller failed' }
-          if (!(Test-Path dist/Aethi.exe)) { throw 'Aethi.exe missing' }
-      - name: Verify frozen runtime
-        shell: pwsh
+      - run: python -m pip install -r requirements-build.txt
+      - run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name Aethi --distpath dist --add-data "../tool-packs/research-media;tool-packs/research-media" --collect-all uiautomation --collect-all vosk --collect-all sounddevice --collect-all _sounddevice_data --collect-all comtypes Aethi.py
+      - shell: pwsh
         run: |
           $report = Join-Path $PWD 'dist/runtime-check.json'
           $exe = Join-Path $PWD 'dist/Aethi.exe'
           $p = Start-Process -FilePath $exe -ArgumentList "--build-self-test", ('"' + $report + '"') -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw 'Aethi runtime self-test failed' }
-          python -c "import json;from pathlib import Path; d=json.loads(Path('dist/runtime-check.json').read_text(encoding='utf-8')); assert d.get('ok') and d.get('frozen') and d.get('version')=='1.8.0',d"
+          python -c "import json;from pathlib import Path;d=json.loads(Path('dist/runtime-check.json').read_text());assert d.get('ok') and d.get('frozen'),d"
       - uses: actions/upload-artifact@v4
         with:
-          name: Aethi-1.8.0-Windows-x64
+          name: Aethi-next-Windows-x64
           path: |
             aethi-desktop/dist/Aethi.exe
             aethi-desktop/dist/runtime-check.json

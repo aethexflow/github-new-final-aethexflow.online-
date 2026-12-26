@@ -12,7 +12,7 @@ set "VENV=%CD%\.buildenv\Scripts\python.exe"
 if not exist "LOCAL_RESOURCES" mkdir "LOCAL_RESOURCES"
 rem First reuse installed dependencies and local wheels; download only if missing.
 "%VENV%" -m pip install --disable-pip-version-check --find-links "%CD%\LOCAL_RESOURCES" -r "%CD%\requirements-build.txt" || goto fail
-"%VENV%" -m PyInstaller --noconfirm --clean --onefile --windowed --name Aethi --distpath ".build-candidate" --collect-all uiautomation --collect-all vosk --collect-all sounddevice --collect-all _sounddevice_data --collect-all comtypes Aethi.py || goto fail
+"%VENV%" -m PyInstaller --noconfirm --clean --onefile --windowed --name Aethi --distpath ".build-candidate" --add-data "..\tool-packs\research-media;tool-packs\research-media" --collect-all uiautomation --collect-all vosk --collect-all sounddevice --collect-all _sounddevice_data --collect-all comtypes Aethi.py || goto fail
 if not exist ".build-candidate\Aethi.exe" goto fail
 if exist ".build-candidate\runtime-check.json" del ".build-candidate\runtime-check.json"
 start "" /wait ".build-candidate\Aethi.exe" --build-self-test "%CD%\.build-candidate\runtime-check.json"

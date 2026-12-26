@@ -57,7 +57,7 @@ export async function chatHistory(request:Request,env:any,uid:string){
     if(!validThread(thread))return fail('Invalid conversation');
     const key=await historyKey(env,uid);
     if(request.method==='GET'&&url.searchParams.get('view')==='threads'){
-      const {results}=await env.DB.prepare('SELECT * FROM chat_threads_v2 WHERE user_id=? AND expires_at>? ORDER BY updated_at DESC LIMIT 200').bind(uid,now).all();
+      const {results}=await env.DB.prepare('SELECT * FROM chat_threads_v2 WHERE user_id=? AND expires_at>? ORDER BY updated_at DESC').bind(uid,now).all();
       const threads=[{id:'inbox',title:'Previous chats',updatedAt:0}];
       for(const row of results){const item={id:row.thread_id,title:await decodeTitle(key,uid,row),updatedAt:row.updated_at};if(row.thread_id==='inbox')threads[0]=item;else threads.push(item);}
       return response({ok:true,threads,retentionHours:chatRetentionHours(env)});
@@ -79,7 +79,7 @@ export async function chatHistory(request:Request,env:any,uid:string){
     const body:any=await request.json().catch(()=>null);
     if(!body||typeof body!=='object')return fail('Invalid request');
     if(body.action==='create'||body.action==='rename'){
-      if(typeof body.title!=='string'||!body.title.trim()||body.title.length>100)return fail('Conversation title must be 1–100 characters');
+      if(typeof body.title!=='string'||!body.title.trim())return fail('Conversation title required');
       const id=body.action==='create'?crypto.randomUUID():thread;
       const [iv,cipher]=await titleCipher(key,uid,id,body.title.trim());
       if(body.action==='create'){

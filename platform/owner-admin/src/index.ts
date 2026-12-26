@@ -131,7 +131,7 @@ export default {
 
         return json({
           ok: true,
-          previewUrl: `${env.SITE_URL || 'https://aethexflow.online'}/?preview=mods`,
+          previewUrl: `${env.SITE_URL || new URL(request.url).origin}/?preview=mods`,
           vanillaBlocks: vanilla.results || [],
           modsOverlay: mods.results || [],
           scriptsFolder: scripts.results || [],
@@ -187,7 +187,7 @@ export default {
             status: 'preview',
             scriptId,
             hookEvent,
-            previewUrl: `${env.SITE_URL || 'https://aethexflow.online'}/?preview=mods`,
+            previewUrl: `${env.SITE_URL || new URL(request.url).origin}/?preview=mods`,
             message: 'Script staged in scripts/ (preview mode). Production is untouched.',
           });
         }
@@ -233,7 +233,7 @@ export default {
           stagedIn: 'mods/',
           status: 'preview',
           blockId: baseRow.id,
-          previewUrl: `${env.SITE_URL || 'https://aethexflow.online'}/?preview=mods`,
+          previewUrl: `${env.SITE_URL || new URL(request.url).origin}/?preview=mods`,
           message: `Change staged in mods/ for "${baseRow.id}". Vanilla production is untouched.`,
         });
       }

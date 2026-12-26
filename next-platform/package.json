@@ -1,1 +1,13 @@
-{"name":"aethexflow-next","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"build":"node build.mjs","deploy":"node deploy.mjs"},"devDependencies":{"wrangler":"4.171.0"}}
+{
+  "name": "aethexflow-next",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check": "node build.mjs",
+    "build": "node build.mjs && node deploy.mjs --check",
+    "deploy": "node deploy.mjs"
+  }
+}

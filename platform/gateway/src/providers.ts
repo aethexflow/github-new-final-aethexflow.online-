@@ -4,8 +4,8 @@ export function supportsVision(env:any,p:any):boolean {
  return csv(env.AF_VISION_MODELS).some(x=>x===p.id||x===p.model);
 }
 export function chatPolicy(env:any){
- const integer=(v:any,def:number)=>Number.isSafeInteger(Number(v))&&Number(v)>0?Number(v):def;
- return {contextChars:integer(env.AF_CHAT_CONTEXT_CHARS,240000),bodyBytes:integer(env.AF_CHAT_BODY_BYTES,16*1024*1024),imageBytes:integer(env.AF_IMAGE_BYTES,2*1024*1024)};
+ const integer=(v:any,def:number)=>Number.isSafeInteger(Number(v))&&Number(v)>=0?Number(v):def;
+ return {contextChars:integer(env.AF_CHAT_CONTEXT_CHARS,0),bodyBytes:integer(env.AF_CHAT_BODY_BYTES,0),imageBytes:integer(env.AF_IMAGE_BYTES,0)};
 }
 export function providers(env:any){
  const list:any[]=[];

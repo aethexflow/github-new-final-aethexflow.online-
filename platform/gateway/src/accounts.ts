@@ -1,5 +1,7 @@
 import { scryptSync, timingSafeEqual } from 'node:crypto';
 import { ensureChatTable } from './chat-history.ts';
+export const OWNER_UID='afx_owner_private_v1';
+const scopeOK=(env:any,uid:string)=>(env.AFX_OWNER_MODE==='true')===(uid===OWNER_UID);
 const COOKIE='__Host-afx_session';
 const DAYS=30;
 const bytes=(s:string)=>Uint8Array.from(s.match(/../g)||[],x=>parseInt(x,16));
@@ -40,12 +42,12 @@ export async function accountIdentity(r:Request,env:any):Promise<{userId:string,
   if(token){
     if(!/^[a-f0-9]{64}$/.test(token)||(!['GET','HEAD'].includes(r.method)&&!origin(r)))return null;
     const row=await env.DB.prepare('SELECT user_id FROM account_sessions WHERE token_hash=? AND expires_at>?').bind(await hash(token),Date.now()).first();
-    return row?{userId:row.user_id,kind:'browser'}:null;
+    return row&&scopeOK(env,row.user_id)?{userId:row.user_id,kind:'browser'}:null;
   }
   const device=r.headers.get('X-Aethi-Device')||'',hardwareProof=r.headers.get('X-Aethi-Hardware')||'',secret=r.headers.get('X-User-Token')||'';
   if(!device||!/^dev_[a-f0-9]{32}$/.test(device)||!/^afxdev_[a-f0-9]{64}$/.test(secret)||!/^[a-f0-9]{64}$/.test(hardwareProof))return null;
   const row=await env.DB.prepare('SELECT d.user_id,k.public_key FROM account_devices d JOIN device_keys k ON k.device_id=d.id WHERE d.id=? AND d.hardware_hash=? AND d.token_hash=? AND d.revoked_at IS NULL AND d.expires_at>?').bind(device,hardwareProof,await hash(secret),Date.now()).first();
-  return row&&row.user_id===r.headers.get('X-User-Id')&&await proof(r,env,device,row.public_key)?{userId:row.user_id,kind:'device',deviceId:device}:null;
+  return row&&scopeOK(env,row.user_id)&&row.user_id===r.headers.get('X-User-Id')&&await proof(r,env,device,row.public_key)?{userId:row.user_id,kind:'device',deviceId:device}:null;
 }
 async function newSession(env:any,userId:string){
   const token=rnd();await env.DB.prepare('DELETE FROM account_sessions WHERE user_id=? AND expires_at<?').bind(userId,Date.now()).run();await env.DB.prepare('INSERT INTO account_sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)').bind(await hash(token),userId,Date.now()+DAYS*86400000,Date.now()).run();return token;
@@ -62,7 +64,7 @@ export async function accountRoutes(r:Request,env:any,path:string):Promise<Respo
     const b:any=await r.json().catch(()=>null);
     if(!b||!/^[a-f0-9]{64}$/.test(b.grant||'')||!/^[a-f0-9]{64}$/.test(b.hardwareHash||'')||!validHex(b.publicKey,64))return fail('Invalid device enrollment');
     // Atomic one-use grant. An attacker cannot use a raw hardware identifier as a credential.
-    const grant=await db.prepare('DELETE FROM device_grants WHERE token_hash=? AND expires_at>? RETURNING user_id').bind(await hash(b.grant),now).first();
+    const grant=await db.prepare('DELETE FROM device_grants WHERE token_hash=? AND expires_at>? AND (user_id = ?) = ? RETURNING user_id').bind(await hash(b.grant),now,OWNER_UID,env.AFX_OWNER_MODE==='true'?1:0).first();
     if(!grant)return fail('Pairing expired or already used',403);
     const token='afxdev_'+rnd(),id='dev_'+rnd(16);
     await db.batch([db.prepare('UPDATE account_devices SET revoked_at=? WHERE user_id=? AND hardware_hash=? AND revoked_at IS NULL').bind(now,grant.user_id,b.hardwareHash),db.prepare('INSERT INTO account_devices(id,user_id,hardware_hash,token_hash,created_at,expires_at) VALUES(?,?,?,?,?,?)').bind(id,grant.user_id,b.hardwareHash,await hash(token),now,now+DAYS*86400000),db.prepare('INSERT INTO device_keys(device_id,public_key) VALUES(?,?)').bind(id,b.publicKey)]);
@@ -80,7 +82,7 @@ export async function accountRoutes(r:Request,env:any,path:string):Promise<Respo
   if(path==='/api/account/signup'||path==='/api/account/login'){
     if(r.method!=='POST')return fail('Method not allowed',405);
     const b:any=await r.json().catch(()=>null),name=typeof b?.username==='string'?b.username.trim().toLowerCase():'';
-    if(!validName(name)||!validPass(b?.password))return fail('Username: 3–40 letters/numbers or ._-; password: 12–256 characters.');
+    if(name==='afx-owner-reserved'||!validName(name)||!validPass(b?.password))return fail('Username: 3–40 letters/numbers or ._-; password: 12–256 characters.');
     // Separate login-attempt bucket per pseudonymous account name; generic invalid-login message.
     const bucket='auth:'+await hash(name),window=Math.floor(now/60000);
     const hits=await db.prepare('INSERT INTO api_rate_windows(bucket,window,hits) VALUES(?,?,1) ON CONFLICT(bucket,window) DO UPDATE SET hits=hits+1 WHERE hits<5 RETURNING hits').bind(bucket,window).first();
@@ -109,7 +111,7 @@ export async function accountRoutes(r:Request,env:any,path:string):Promise<Respo
   }
   if(path==='/api/account/recover'&&r.method==='POST'){
     const b:any=await r.json().catch(()=>null),name=typeof b?.username==='string'?b.username.trim().toLowerCase():'';
-    if(!validName(name)||!validPass(b?.password)||!/^[a-f0-9]{48}$/.test(b?.recoveryCode||''))return fail('Invalid recovery request');
+    if(name==='afx-owner-reserved'||!validName(name)||!validPass(b?.password)||!/^[a-f0-9]{48}$/.test(b?.recoveryCode||''))return fail('Invalid recovery request');
     const salt=rnd(16),recovery=rnd(24),recoveryHash=await hash(recovery);
     const updated=await db.prepare('UPDATE accounts SET password_hash=?,salt=?,recovery_hash=? WHERE username=? AND recovery_hash=? RETURNING user_id').bind(passwordHash(b.password,salt).toString('hex'),salt,recoveryHash,name,await hash(b.recoveryCode)).first();
     if(!updated)return fail('Invalid recovery credentials',401);

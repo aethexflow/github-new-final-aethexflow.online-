@@ -1,17 +1,1 @@
-{
-  "name": "aethexflow-workspace",
-  "version": "2.7.1",
-  "private": true,
-  "engines": {
-    "node": ">=22"
-  },
-  "scripts": {
-    "postinstall": "npm --prefix platform install",
-    "build": "npm --prefix platform run build",
-    "build:all": "npm --prefix platform run build:all",
-    "test": "npm --prefix platform run check:ci",
-    "deploy": "npm --prefix platform run deploy",
-    "deploy:all": "npm --prefix platform run deploy:all",
-    "deploy:blocks": "npm --prefix platform run deploy:blocks"
-  }
-}
+{"name":"aethexflow-next-isolated","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"postinstall":"npm --prefix platform install","check":"node --experimental-strip-types next-platform/build.mjs","build":"npm run check && node next-platform/deploy.mjs --check","deploy":"node next-platform/deploy.mjs"}}

@@ -26,7 +26,7 @@ export async function voice(request:Request,env:any,path:string){
    if(path==='/api/voice/stt')return reply({ok:true,text});
    const model=providers(env).find(p=>p.provider==='workers-ai'&&p.model===env.AF_BRAIN_MODEL)||providers(env)[0];if(!model)return reply({ok:false,error:'AI provider is unavailable.'},503);
    const history=Array.isArray(body.history)?body.history.slice(-6).filter((x:any)=>x&&['user','assistant'].includes(x.role)&&typeof x.content==='string').map((x:any)=>({role:x.role,content:x.content.slice(0,1000)})):[];
-   const result=await generate({...env,AF_AI_MAX_OUTPUT_TOKENS:'240'},model,[{role:'system',content:'Respond briefly in '+(language==='es'?'Spanish':'English')+'. This is a spoken conversation. Do not claim external actions.'},...history,{role:'user',content:text}],request.signal);
+   const result=await generate(env,model,[{role:'system',content:'Respond briefly in '+(language==='es'?'Spanish':'English')+'. This is a spoken conversation. Do not claim external actions.'},...history,{role:'user',content:text}],request.signal);
    const answer=result.reply.slice(0,1800);const audio=await speech(env,answer,language,body.speaker);const bytes=new Uint8Array(audio instanceof ArrayBuffer?audio:audio.buffer.slice(audio.byteOffset,audio.byteOffset+audio.byteLength));let encoded='';for(let i=0;i<bytes.length;i+=8192)encoded+=String.fromCharCode(...bytes.subarray(i,i+8192));return reply({ok:true,text,answer,audio:btoa(encoded),mime:'audio/mpeg'});
   }
   if(!text||text.length>1800)return reply({ok:false,error:'Enter 1–1800 characters.'},400);

@@ -1,5 +1,5 @@
 -- AethexFlow v1.0.0 Modular Cloudflare Blocks + GTA-5 Style Mods & Scripts Overlay Schema
--- Run: npx wrangler d1 execute aethexflow_admin_db --remote --file=./schema.sql
+-- Apply through the isolated deployment command only.
 
 CREATE TABLE IF NOT EXISTS blocks (
   id TEXT PRIMARY KEY,
@@ -124,7 +124,7 @@ VALUES
   '/execute',
   1,
   2,
-  '{"tabLabel":"Automation Bots","badge":"4 Live Bots","description":"Run HTTP Web Monitor, AI Content Digest, Webhook Relay, or Batch Data Normalizer via Service Binding.","fields":[{"name":"botType","label":"Bot Module","type":"select","options":["http-monitor","ai-digest","webhook-relay","data-normalizer"],"default":"http-monitor"},{"name":"target","label":"Target URL or Endpoint","type":"text","placeholder":"https://aethexflow.online/api/health"},{"name":"payload","label":"Payload / Raw Data (JSON or CSV)","type":"textarea","placeholder":"{\"sample\":\"data\"}"}],"submitLabel":"Run Bot"}',
+  '{"tabLabel":"Automation Bots","badge":"4 Live Bots","description":"Run HTTP Web Monitor, AI Content Digest, Webhook Relay, or Batch Data Normalizer via Service Binding.","fields":[{"name":"botType","label":"Bot Module","type":"select","options":["http-monitor","ai-digest","webhook-relay","data-normalizer"],"default":"http-monitor"},{"name":"target","label":"Target URL or Endpoint","type":"text","placeholder":"/api/health"},{"name":"payload","label":"Payload / Raw Data (JSON or CSV)","type":"textarea","placeholder":"{\"sample\":\"data\"}"}],"submitLabel":"Run Bot"}',
   '{"timeoutMs":8000}'
 ),
 (
@@ -285,3 +285,8 @@ CREATE TABLE IF NOT EXISTS aethi_recipe_runs (
  template_id TEXT NOT NULL,verified_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_aethi_recipe_runs_user ON aethi_recipe_runs(user_id,profile_recipe_id);
+
+-- Isolated next deployment: owner-controlled runtime values.
+CREATE TABLE IF NOT EXISTS afx_next_policy (id INTEGER PRIMARY KEY CHECK(id=1),settings_json TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS afx_download_grants (user_id TEXT PRIMARY KEY REFERENCES accounts(user_id) ON DELETE CASCADE);

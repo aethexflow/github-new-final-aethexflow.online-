@@ -27,20 +27,18 @@
       <h1>AethexFlow Owner Control (GTA-5 <code>mods/</code> + <code>scripts/</code>)</h1>
       <p class="muted">Changes from chat go into <strong>mods/</strong> or <strong>scripts/</strong> in preview mode first. Production stays untouched until you click Promote.</p>
       <div class="row" style="margin-top:10px;">
-        <input id="adminKey" type="password" placeholder="Enter ADMIN_API_KEY" style="max-width:300px;" />
+        <a href="/">Open private AI chat</a> <button type="button" id="ownerLogout">Sign out</button>
         <button type="button" onclick="refreshState()">Connect &amp; Load State</button>
-        <a id="previewLink" href="https://aethexflow.online/?preview=mods" target="_blank" style="font-size:13px;font-weight:600;color:#4f46e5;">Inspect authenticated preview schema</a>
+        <a id="previewLink" href="/?preview=mods" target="_blank" style="font-size:13px;font-weight:600;color:#4f46e5;">Inspect authenticated preview schema</a>
       </div>
     </div>
 
     <div class="card">
-      <h2>Owner Update Chat (Stages into <code>mods/</code> or <code>scripts/</code>)</h2>
-      <div class="row">
-        <input id="chatCmd" type="text" placeholder="e.g., 'Update automation badge' or 'Add script hook on_bot_run'" />
-        <button type="button" onclick="sendOwnerChat()">Stage Preview</button>
-      </div>
+      <h2>Runtime settings</h2><p>Updates apply to the isolated frontend and owner chat on the next request. Zero means no discretionary limit. Provider and platform limits still apply. API keys remain Worker secrets.</p>
+      <div id="ownerSettings"></div><button type="button" id="saveOwnerSettings">Save settings</button><p id="ownerSettingsStatus" role="status"></p>
     </div>
-
+    <div class="card"><h2>Accounts &amp; download permissions</h2><button id="refreshPermissions">Refresh accounts</button><div id="downloadPermissions"></div></div>
+    <div class="card"><h2>Module placement</h2><button id="refreshModules">Refresh modules</button><div id="modulePlacement"></div></div>
     <div class="card">
       <div class="row" style="justify-content:space-between;">
         <h2>Pending <code>mods/</code> Overlay</h2>
@@ -111,7 +109,7 @@
     async function rollbackPresentation(){try{if(!confirm('Restore the previous presentation?'))return;await presentationRequest('/rollback',{});await loadPresentation();}catch(e){document.getElementById('presentationStatus').textContent=e.message;}}
     async function uploadThumbnail(){try{const id=document.getElementById('thumbnailModule').value.trim(),file=document.getElementById('thumbnailFile').files[0];if(!/^[a-z0-9-]{1,64}$/.test(id)||!file||file.size>2097152)throw Error('Choose module ID and an image under 2 MB');const cfg=JSON.parse(document.getElementById('presentationJson').value||'{}');if(!confirm('Upload this real thumbnail to public storage?'))return;const r=await fetch('/owner/presentation/thumbnail',{method:'POST',headers:{...headers(),'Content-Type':file.type},body:file});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Upload failed');cfg.thumbnails={...(cfg.thumbnails||{}),[id]:d.hash};document.getElementById('presentationJson').value=JSON.stringify(cfg,null,2);document.getElementById('presentationStatus').textContent='Image uploaded. Stage and publish to activate.';}catch(e){document.getElementById('presentationStatus').textContent=e.message;}}
     function headers() {
-      return { 'Content-Type': 'application/json', 'X-Admin-Key': document.getElementById('adminKey').value.trim() };
+      return { 'Content-Type': 'application/json' };
     }
     async function refreshState() {
       const res = await fetch('/owner/state', { headers: headers() });
@@ -120,15 +118,6 @@
       document.getElementById('scriptsOut').textContent = JSON.stringify(data.scriptsFolder || data, null, 2);
       if(res.ok)void loadRecipes();
       document.getElementById('previewLink').onclick=async e=>{e.preventDefault();const r=await fetch('/owner/preview-schema',{headers:headers()});document.getElementById('modsOut').textContent=JSON.stringify(await r.json(),null,2);};
-    }
-    async function sendOwnerChat() {
-      const instruction = document.getElementById('chatCmd').value.trim();
-      if (!instruction) return;
-      const res = await fetch('/owner/chat', { method: 'POST', headers: headers(), body: JSON.stringify({ instruction }) });
-      const data = await res.json();
-      alert(data.message || JSON.stringify(data));
-      document.getElementById('chatCmd').value = '';
-      refreshState();
     }
     async function promoteMods() {
       const res = await fetch('/owner/mods/promote', { method: 'POST', headers: headers() });
@@ -143,7 +132,7 @@
     const ce=id=>document.getElementById('catalog'+id);
     let catalogCurrent=null,catalogBusy=false,catalogRows=[];
     async function catalogRequest(path,body,raw=false){
-      const r=await fetch('/owner/catalog'+path,{method:body===undefined?'GET':'POST',headers:raw?{'X-Admin-Key':headers()['X-Admin-Key'],'Content-Type':'application/octet-stream'}:headers(),...(body===undefined?{}:{body:raw?body:JSON.stringify(body)}),cache:'no-store'});
+      const r=await fetch('/owner/catalog'+path,{method:body===undefined?'GET':'POST',headers:raw?{'Content-Type':'application/octet-stream'}:headers(),...(body===undefined?{}:{body:raw?body:JSON.stringify(body)}),cache:'no-store'});
       const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Catalog request failed');return d;
     }
     function catalogControls(){
@@ -170,5 +159,12 @@
     ce('Unpublish').onclick=()=>{if(!confirm('Remove this release from public access?'))return;void catalogAction(async()=>{const d=await catalogRequest('/unpublish',{sku:catalogCurrent.sku,revision:catalogCurrent.revision});selectCatalog(d.product);await refreshCatalog();});};
     selectCatalog(null);
   </script>
-</body>
+<script>
+(async()=>{const root=document.getElementById('ownerSettings'),status=document.getElementById('ownerSettingsStatus');try{const r=await fetch('/owner/settings',{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.error);for(const [key,value] of Object.entries(d.settings)){const label=document.createElement('label'),input=document.createElement(key==='AF_OWNER_CHAT_INSTRUCTIONS'?'textarea':'input');label.style.display='block';label.textContent=key.replace(/^AF_/,'').replaceAll('_',' ');input.dataset.key=key;input.value=value;input.style.width='100%';label.append(input);root.append(label);}document.getElementById('saveOwnerSettings').onclick=async()=>{try{const values=Object.fromEntries([...root.querySelectorAll('[data-key]')].map(x=>[x.dataset.key,x.value]));const r=await fetch('/owner/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)}),d=await r.json();if(!r.ok)throw Error(d.error);status.textContent='Saved. Reopen chat to refresh model list.';}catch(e){status.textContent=e.message;}};}catch(e){status.textContent=e.message;}document.getElementById('ownerLogout').onclick=async()=>{await fetch('/api/account/logout',{method:'POST'});location.href='/owner-auth/login';};refreshState().catch(()=>{});})();
+</script><script>
+const ownerJSON=async(path,body)=>{const r=await fetch(path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error);return d;};
+async function refreshPermissions(){let out=document.getElementById('downloadPermissions');try{out.replaceChildren();const d=await ownerJSON('/owner/download-permissions');for(const a of d.accounts){const p=document.createElement('p'),b=document.createElement('button');p.append(document.createTextNode(a.username+' '));b.textContent=a.allowed?'Revoke download permission':'Grant download permission';b.onclick=async()=>{try{await ownerJSON('/owner/download-permissions',{userId:a.user_id,allowed:!a.allowed});await refreshPermissions();}catch(e){alert(e.message);}};p.append(b);out.append(p);}if(!d.accounts.length)out.textContent='No public accounts yet.';}catch(e){out.textContent=e.message;}}
+async function refreshModules(){let out=document.getElementById('modulePlacement');try{out.replaceChildren();const d=await ownerJSON('/owner/modules');for(const a of d.modules){const p=document.createElement('p'),enabled=document.createElement('input'),order=document.createElement('input'),b=document.createElement('button');enabled.type='checkbox';enabled.checked=!!a.enabled;order.type='number';order.value=a.sort_order;order.style.width='80px';p.append(document.createTextNode(a.name+' '),enabled,order);b.textContent='Save';b.onclick=async()=>{try{await ownerJSON('/owner/modules',{id:a.id,enabled:enabled.checked,sortOrder:Number(order.value)});await refreshModules();}catch(e){alert(e.message);}};p.append(b);out.append(p);}}catch(e){out.textContent=e.message;}}
+document.getElementById('refreshPermissions').onclick=refreshPermissions;document.getElementById('refreshModules').onclick=refreshModules;refreshPermissions();refreshModules();
+</script></body>
 </html>

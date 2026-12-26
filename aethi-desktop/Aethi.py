@@ -52,9 +52,22 @@ except ImportError as exc:
 
 VERSION = '1.8.0'
 OWNER_PUBLIC_KEY = ''
-SITE = 'https://aethexflow.online'
 API = '/api/v1'
-APP = Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'AethexFlow' / 'Aethi'
+APP = Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'AethexFlow' / 'Aethi-next'
+def site_origin(value):
+    u=urllib.parse.urlsplit(str(value or '').strip())
+    if u.scheme!='https' or not u.hostname or u.username or u.password or u.path not in ('','/') or u.query or u.fragment:
+        raise ValueError('Enter an HTTPS website origin, without a path.')
+    return 'https://'+u.netloc.lower()
+def configured_site():
+    try: return site_origin(os.environ.get('AETHI_SITE_URL') or json.loads((APP/'gateway.json').read_text())['site'])
+    except (ValueError,OSError,KeyError,TypeError): return ''
+SITE = configured_site()
+def set_site(value):
+    global SITE
+    SITE=site_origin(value)
+    atomic_write(APP/'gateway.json',compact({'site':SITE}))
+    return SITE
 MAX_TEXT = policy.cap("local_text_bytes")
 MAX_FILE = policy.cap("file_bytes")
 MAX_ZIP = policy.cap("archive_bytes")
@@ -124,16 +137,15 @@ def read_protected(path): return json.loads(dpapi(path.read_bytes(), False))
 class Gateway:
     """Exact current Worker signature: method, URL path+query, device, ms,
     random nonce, SHA-256 body; newline-separated, Ed25519 signature hex."""
-    def __init__(self, creds=None):
+    def __init__(self, creds=None, site=None):
         self.creds=creds
+        self.site=site_origin(site or (creds or {}).get('site') or SITE)
         self.http=requests.Session()
         self.http.trust_env=False
         self.http.headers['User-Agent']='Aethi-Website/'+VERSION
     def close(self): self.http.close()
-    def request(self, method, path, data=None, signed=True):
-        if not path.startswith(API+'/') or '://' in path or '\n' in path: raise AethiError('Invalid API path.')
-        body=compact(data) if data is not None else b''
-        if len(body)>250000: raise AethiError('Request exceeds gateway limit.')
+    def signed_headers(self, method, path, body=b'', signed=True):
+        if not (path.startswith(API+'/') or path=='/api/bridge/download') or '://' in path or '\n' in path: raise AethiError('Invalid API path.')
         headers={'Accept':'application/json','Content-Type':'application/json'}
         if signed:
             c=self.creds
@@ -142,13 +154,16 @@ class Gateway:
             msg='\n'.join([method,path,c['deviceId'],ts,nonce,hashlib.sha256(body).hexdigest()]).encode()
             key=Ed25519PrivateKey.from_private_bytes(bytes.fromhex(c['privateKey']))
             headers.update({'X-User-Id':c['userId'],'X-User-Token':c['userToken'],'X-Aethi-Device':c['deviceId'],'X-Aethi-Hardware':c['hardwareHash'],'X-Aethi-Time':ts,'X-Aethi-Nonce':nonce,'X-Aethi-Signature':key.sign(msg).hex()})
+        return headers
+    def request(self, method, path, data=None, signed=True):
+        body=compact(data) if data is not None else b''
+        headers=self.signed_headers(method,path,body,signed)
         try:
-            with self.http.request(method,SITE+path,data=body if method=='POST' else None,headers=headers,timeout=(8,70),allow_redirects=False,stream=True) as r:
+            with self.http.request(method,self.site+path,data=body if method=='POST' else None,headers=headers,timeout=(8,70),allow_redirects=False,stream=True) as r:
                 if not 200<=r.status_code<300: raise APIError(r.status_code)
                 chunks=[]; size=0
                 for chunk in r.iter_content(65536):
                     size+=len(chunk)
-                    if size>2*1024*1024: raise AethiError('Response exceeds safe limit.')
                     chunks.append(chunk)
                 answer=json.loads(b''.join(chunks))
         except requests.RequestException as exc: raise APIError(0) from exc
@@ -161,8 +176,9 @@ class Gateway:
         reply=self.request('POST',API+'/aethi/enroll',{'grant':grant,'hardwareHash':hw,'publicKey':public.hex()},False)
         if not isinstance(reply.get('userId'),str) or not re.fullmatch(r'dev_[a-f0-9]{32}',str(reply.get('deviceId'))) or not re.fullmatch(r'afxdev_[a-f0-9]{64}',str(reply.get('userToken'))): raise AethiError('Invalid enrollment response.')
         self.creds={k:reply[k] for k in ('userId','userToken','deviceId')}
-        self.creds.update(hardwareHash=hw,privateKey=key.private_bytes(serialization.Encoding.Raw,serialization.PrivateFormat.Raw,serialization.NoEncryption()).hex())
+        self.creds.update(site=self.site,hardwareHash=hw,privateKey=key.private_bytes(serialization.Encoding.Raw,serialization.PrivateFormat.Raw,serialization.NoEncryption()).hex())
         save_protected(APP/'device.dat',self.creds)
+        set_site(self.site)
         return self.creds
     def status(self): return self.request('GET',API+'/aethi/device-status')
     def tasks(self): return self.request('GET',API+'/aethi/tasks').get('tasks',[])
@@ -1190,8 +1206,8 @@ class ReleaseManager:
             return
         save_protected(self.trust,{'key':key,'sequence':0,'manifest_hash':''})
     def manifest(self):
-        g=Gateway()
-        try: data=g.request('GET',API+'/aethi/releases/current',signed=False)
+        g=Gateway(read_protected(APP/'device.dat'))
+        try: data=g.request('GET',API+'/aethi/releases/current')
         finally: g.close()
         release=data.get('release')
         if release is None: raise AethiError('No owner release is currently published by the gateway.')
@@ -1227,9 +1243,9 @@ class ReleaseManager:
                 if a['kind']=='recipe': validate_plan(json.loads(final.read_text(encoding='utf-8')))
                 return final
         tmp=directory/(secrets.token_hex(16)+'.part'); h=hashlib.sha256(); size=0
-        session=requests.Session(); session.trust_env=False
+        g=Gateway(read_protected(APP/'device.dat')); session=g.http
         try:
-            with session.get(SITE+a['path'],timeout=(8,60),stream=True,allow_redirects=False) as r:
+            with session.get(g.site+a['path'],headers=g.signed_headers('GET',a['path']),timeout=(8,60),stream=True,allow_redirects=False) as r:
                 if r.status_code!=200: raise APIError(r.status_code)
                 with tmp.open('xb') as f:
                     for b in r.iter_content(65536):
@@ -1431,7 +1447,7 @@ class BotVisorApp:
         ttk.Button(tools,text='Stop / disconnect',style='Accent.TButton',command=self.emergency_stop).grid(row=0,column=3,rowspan=2,padx=3,pady=3,sticky='nsew')
         self.path_label=tk.StringVar(value='No project folder selected.'); tk.Label(r,textvariable=self.path_label,bg=self.BG,fg=self.MUTED,wraplength=760,justify='left').pack(anchor='w',padx=22)
         second=tk.Frame(r,bg=self.BG); second.pack(fill='x',padx=20,pady=6)
-        for i,(text,fn) in enumerate([('Open website',lambda:webbrowser.open(SITE)),('Device resources',self.resources),('Choose FFmpeg',self.select_ffmpeg),('Capture screen locally',self.capture),('Inspect active window',self.inspect),('Forget device',self.forget),('Owner update key',self.pin_key),('Auto connect setting',self.auto_connect_setting),('Local AI / API',self.configure_hub),('Discover AI servers',self.discover_hub),('Install tool pack',self.install_tool_pack),('Manage tool packs',self.manage_tool_packs),('Runtime capacity',self.edit_runtime_policy)]):
+        for i,(text,fn) in enumerate([('Open website',self.open_website),('Website connection',self.choose_site),('Bundled research tools',self.install_research_tools),('Device resources',self.resources),('Choose FFmpeg',self.select_ffmpeg),('Capture screen locally',self.capture),('Inspect active window',self.inspect),('Forget device',self.forget),('Owner update key',self.pin_key),('Auto connect setting',self.auto_connect_setting),('Local AI / API',self.configure_hub),('Discover AI servers',self.discover_hub),('Install tool pack',self.install_tool_pack),('Manage tool packs',self.manage_tool_packs),('Runtime capacity',self.edit_runtime_policy)]):
             b=ttk.Button(second,text=text,command=fn); b.grid(row=i//4,column=i%4,padx=2,pady=2,sticky='ew'); second.columnconfigure(i%4,weight=1); self.controls.append(b)
         sensors=tk.Frame(r,bg=self.BG); sensors.pack(fill='x',padx=20,pady=4)
         for name,fn in [('Observe window',self.observe),('Stop observation',self.stop_observer),('Review notes',self.review_notes),('Select desktop target',self.select_target),('Local memory',self.show_memory)]:
@@ -1479,8 +1495,8 @@ class BotVisorApp:
                         ff=Path(settings['ffmpeg'])
                         if ff.is_file() and ff.name.lower()=='ffmpeg.exe' and not is_link(ff): self.ffmpeg=ff
                     self.path_label.set('Approved folder: '+str(self.workspace) if self.workspace else 'No project folder selected; chat and desktop tasks can connect.')
-                    self.label.set('Paired • not connected'); self.log('Device registered. Choose Local AI / API or Discover AI servers, then Connect. For file tasks, choose an approved folder.')
-                    if self.hub and settings.get('auto_connect',True): self.root.after(700,self.listen)
+                    self.label.set('Paired • not connected'); self.log('Device registered. Auto-connect is available without a local AI model. For file tasks, choose a folder.')
+                    if settings.get('auto_connect',True): self.root.after(700,self.listen)
                 elif kind=='release': self._select_release(value)
                 elif kind=='hub_models': self.select_hub_model(value)
                 elif kind=='hub_discovered': self.show_hub_discovery(value)
@@ -1525,12 +1541,27 @@ class BotVisorApp:
                 if req.event.is_set() or self.stop.is_set(): finish(False)
                 else: dlg.after(200,check)
         dlg.after(200,check)
+    def choose_site(self):
+        value=simpledialog.askstring('Website connection','HTTPS AethexFlow site URL:',initialvalue=SITE,parent=self.root)
+        if not value:return
+        try:
+            target=site_origin(value)
+            if self.creds and target!=self.creds.get('site'):
+                messagebox.showinfo('Website connection','Use Pair grant from the new website to switch the paired account.')
+                return
+            set_site(target)
+        except ValueError as exc:messagebox.showerror('Website connection',str(exc))
+    def open_website(self):
+        if not SITE:self.choose_site()
+        if SITE:webbrowser.open(SITE)
     def pair(self):
+        if not SITE:self.choose_site()
+        if not SITE:return
         if self.creds and not messagebox.askyesno('Replace pairing','Register a new device identity? The current local pairing will be replaced. Revoke the old device on the website if needed.'): return
         self.stop_observer(); self.observer=None; self.desktop_target=None
         username=simpledialog.askstring('AethexFlow account','Website username:',parent=self.root)
         if not username: return
-        password=simpledialog.askstring('AethexFlow account','Website password (sent only to aethexflow.online):',show='*',parent=self.root)
+        password=simpledialog.askstring('AethexFlow account','Website password (sent to '+SITE+'):',show='*',parent=self.root)
         if password is None: return
         def run(): self.send('paired',pair_account(username,password))
         self.background(run)
@@ -1539,9 +1570,18 @@ class BotVisorApp:
         self.stop_observer(); self.observer=None; self.desktop_target=None
         grant=simpledialog.askstring('Website pairing','Enter the one-use website grant:',show='*',parent=self.root)
         if not grant: return
+        try:
+            grant=grant.strip();target=SITE
+            if grant.startswith('{'):
+                envelope=json.loads(grant);target=site_origin(envelope['site']);grant=envelope['grant']
+            if not target: raise ValueError('Copy the complete website pairing packet.')
+            if not valid_hex(grant,64): raise ValueError('Invalid one-use pairing grant.')
+            if not messagebox.askyesno('Verify pairing','Connect to '+target+' using this one-use grant?'):return
+        except (ValueError,KeyError,TypeError) as exc:
+            messagebox.showerror('Pairing',str(exc));return
         def run():
-            g=Gateway()
-            try: self.send('paired',g.enroll(grant.strip()))
+            g=Gateway(site=target)
+            try: self.send('paired',g.enroll(grant))
             finally: g.close()
         self.background(run)
     def choose(self):
@@ -1553,6 +1593,24 @@ class BotVisorApp:
         if not messagebox.askyesno('Forget device','Delete this local pairing? Revoke the device in your website account as well.'): return
         self.stop_observer(); self.observer=None; self.desktop_target=None
         self.close_hub(); (APP/'device.dat').unlink(missing_ok=True); self.creds=None; self.db=None; self.workspace=None; self.ffmpeg=None; self.path_label.set('No project folder selected.'); self.label.set('Not paired'); self.log('Local identity removed.')
+    def install_research_tools(self):
+        if not self.db:messagebox.showinfo('Tools','Pair your account first.');return
+        if not messagebox.askyesno('Install research tools','Install the five bundled, hash-verified research/media wheels in a dedicated local Python environment? Pip may download missing dependencies.'):return
+        python=filedialog.askopenfilename(title='Select trusted Python executable',filetypes=[('Python executable','*.exe'),('All files','*.*')])
+        if not python:return
+        source=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent.parent))/'tool-packs'/'research-media'
+        target=APP/'tool-packs'/'research-media'
+        def run():
+            if not (source/'wheel-lock.json').is_file():raise AethiError('Bundled research resources missing.')
+            shutil.copytree(source,target,dirs_exist_ok=True)
+            subprocess.run([python,str(target/'install.py')],check=True)
+            runtime=target/'.venv'/'Scripts'/'python.exe'
+            installed=workflow_engine.extension_protocol.register(str(target/'tool.json'),str(runtime))
+            names={p['action'] for p in installed}
+            packs=[p for p in self.load_settings().get('tool_packs',[]) if p['action'] not in names]
+            self.save_settings(tool_packs=packs+installed)
+            self.send('log','Research and media tools installed; reconnect to advertise capabilities.')
+        self.background(run)
     def install_tool_pack(self):
         if not self.db: messagebox.showinfo('Tools','Pair your account first.'); return
         selected=filedialog.askopenfilename(title='Select trusted local Aethi tool manifest',filetypes=[('JSON manifest','*.json')])
