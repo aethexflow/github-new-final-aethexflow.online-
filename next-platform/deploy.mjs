@@ -54,13 +54,13 @@ if(mediaDeploy){
  await writeFile(cfg('media'),JSON.stringify(media,null,2));
 }
 
-if(check){for(const role of [...(mediaDeploy?['media']:[]),'frontend','admin'])run('deploy','--dry-run','--outdir',path.join(gen,role+'-bundle'),'--config',cfg(role));process.exit(0);}
+if(check){const roles=process.argv.includes('--media-only')?(mediaDeploy?['media']:[]):[...(mediaDeploy?['media']:[]),'frontend','admin'];if(!roles.length)throw Error('Enable NEXT_DEPLOY_MEDIA for media verification');for(const role of roles)run('deploy','--dry-run','--outdir',path.join(gen,role+'-bundle'),'--config',cfg(role));process.exit(0);}
 const info=spawnSync(process.execPath,[wrangler,'d1','info',env.NEXT_D1_NAME,'--json','--config',cfg('admin')],{cwd:dir,encoding:'utf8',env:commandEnv});
 if(info.error||info.status!==0)throw Error('Cannot verify target D1 database before deployment.');
 let database;try{database=JSON.parse(info.stdout);}catch{throw Error('Invalid D1 info response; no deployment performed.');}
 const containsId=o=>o&&typeof o==='object'&&Object.entries(o).some(([k,v])=>(['uuid','id','database_id'].includes(k)&&v===env.NEXT_D1_ID)||containsId(v));
 if(!containsId(database))throw Error('D1 name and UUID mismatch; no deployment performed.');
-run('r2','bucket','info',env.NEXT_R2_BUCKET);
+run('r2','bucket','info',env.NEXT_R2_BUCKET,'--config',cfg('admin'));
 run('d1','execute',env.NEXT_D1_NAME,'--remote','--file',path.join(root,'platform/gateway/schema.sql'),'--config',cfg('admin'));
 for(const f of ['desk.sql','browser-presentation.sql'])run('d1','execute',env.NEXT_D1_NAME,'--remote','--file',path.join(root,'platform/gateway/migrations',f),'--config',cfg('admin'));
 run('d1','execute',env.NEXT_D1_NAME,'--remote','--file',path.join(root,'AethexFlow_D1_Recipes.sql'),'--config',cfg('admin'));

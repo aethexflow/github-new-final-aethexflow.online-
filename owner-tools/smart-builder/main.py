@@ -7,7 +7,7 @@ from builder_core import SmartBuilderEngine
 from deploy_core import CloudflareDeployer, DeploySettings
 from runtime_discovery import browsers, open_browser
 
-APP_NAME='AethexFlow Smart Builder 2.1 · Release 2.7.1'
+APP_NAME='AethexFlow Smart Builder · Isolated'
 BUNDLED=Path(__file__).resolve().parents[2]
 
 class SmartBuilderApp:
@@ -18,7 +18,7 @@ class SmartBuilderApp:
         self.source=tk.StringVar(value=str(BUNDLED) if BUNDLED.is_dir() else '')
         self.state=tk.StringVar(value='Ready'); self.detected=tk.StringVar(value='Choose a project')
         self.compiler=tk.StringVar(value='pyinstaller')
-        defaults=DeploySettings();self.settings={k:tk.StringVar(value=getattr(defaults,k)) for k in ('brain','router','fallback','vision','account_id','site','admin')};self.public=tk.BooleanVar(value=defaults.public_chat)
+        defaults=DeploySettings();self.settings={k:tk.StringVar(value=getattr(defaults,k)) for k in ('account_id','site','admin')};self.public=tk.BooleanVar(value=defaults.public_chat)
         self.browser_map=browsers();self.browser_name=tk.StringVar(value='Default browser');self.login_url='';self.python_path=tk.StringVar(value='')
         self.bindings={k:tk.StringVar(value='') for k in ('d1_name','d1_id','kv_id','r2_bucket')}
         self.build_ui();self.root.after(80,self.drain);self.root.protocol('WM_DELETE_WINDOW',self.close)
@@ -37,14 +37,14 @@ class SmartBuilderApp:
         ttk.Label(panel,textvariable=self.detected,style='Status.TLabel').pack(anchor='w')
         tabs=ttk.Notebook(self.root);tabs.pack(fill='x',padx=16,pady=(4,5));cloud=ttk.Frame(tabs,padding=9);gen=ttk.Frame(tabs,padding=9);tabs.add(cloud,text='Cloudflare + Aethi');tabs.add(gen,text='Python EXE Builder');self.tabs=tabs;self.cloud_tab=cloud;self.generic_tab=gen
         config=ttk.Frame(cloud);config.pack(fill='x');config.columnconfigure(1,weight=1);config.columnconfigure(3,weight=1)
-        fields=[('Main AI','brain'),('Intent router','router'),('Fallback AI','fallback'),('Vision AI','vision'),('Account ID (optional)','account_id'),('Website URL','site'),('Owner URL','admin')]
+        fields=[('Account ID (optional)','account_id'),('New website URL','site'),('New owner URL','admin')]
         for i,(label,key) in enumerate(fields):
             col=(i%2)*2;r=i//2;ttk.Label(config,text=label).grid(row=r,column=col,sticky='w',padx=(0,7),pady=3);e=ttk.Entry(config,textvariable=self.settings[key]);e.grid(row=r,column=col+1,sticky='ew',padx=(0,12),pady=3);self.controls.append(e)
-        cb=ttk.Checkbutton(config,text='Enable signed-in users’ AI chat',variable=self.public);cb.grid(row=3,column=2,columnspan=2,sticky='w');self.controls.append(cb)
+        ttk.Label(config,text='Model providers, token limits, public chat and permissions: private owner panel.').grid(row=2,column=0,columnspan=4,sticky='w',pady=4)
         resources=ttk.Frame(cloud);resources.pack(fill='x',pady=(4,0));resources.columnconfigure(1,weight=1);resources.columnconfigure(3,weight=1)
         for i,(label,key) in enumerate([('D1 name','d1_name'),('D1 ID','d1_id'),('KV ID','kv_id'),('R2 bucket','r2_bucket')]):
             col=(i%2)*2;r=i//2;ttk.Label(resources,text=label).grid(row=r,column=col,sticky='w',padx=(0,7),pady=2);e=ttk.Entry(resources,textvariable=self.bindings[key]);e.grid(row=r,column=col+1,sticky='ew',padx=(0,12),pady=2);self.controls.append(e)
-        ttk.Label(cloud,text='Leave binding fields empty to reuse packaged/environment values.').pack(anchor='w')
+        ttk.Label(cloud,text='Leave binding fields empty to use the project .env or environment.').pack(anchor='w')
         br=ttk.Frame(cloud);br.pack(fill='x',pady=(5,0));ttk.Label(br,text='Login browser').pack(side='left',padx=(0,6))
         self.browser_combo=ttk.Combobox(br,textvariable=self.browser_name,values=list(self.browser_map),state='readonly',width=20);self.browser_combo.pack(side='left',padx=(0,6));self.controls.append(self.browser_combo)
         self.btn(br,'Choose browser EXE',self.choose_browser)

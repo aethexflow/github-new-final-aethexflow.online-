@@ -30,7 +30,18 @@ jobs:
       - run: python tool-packs/research-media/install.py --verify-only
       - run: npm --prefix platform ci
       - run: npm run build
+      - name: Verify private media Worker bundle
+        env:
+          NEXT_DEPLOY_MEDIA: 'true'
+        run: node next-platform/deploy.mjs --check --media-only
       - run: python -m pip install -r aethi-desktop/requirements.txt
+      - name: Install FFmpeg for real desktop video workflow
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+          fi
+          ffmpeg -version | head -n 1
       - name: Desktop capacity, signed pairing, and workflow
         env:
           AETHI_TEST_PYTHON: python
@@ -45,7 +56,7 @@ jobs:
           AETHI_TEST_CHROMIUM: google-chrome
         run: node platform/scripts/check-workflow-ui.mjs
   deploy:
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.deploy) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy isolated]')))
     needs: check
     environment: next-production
     runs-on: ubuntu-latest
