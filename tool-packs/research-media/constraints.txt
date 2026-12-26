@@ -1,0 +1,4 @@
+# Supplied DDGS and zero-search wheels use MCP SDK v1's Server.list_tools API.
+mcp>=1.1.2,<2
+# Universal VibeT wheel requires FastMCP 3; FastMCP 4 targets MCP 2.
+fastmcp>=3.0.0,<4

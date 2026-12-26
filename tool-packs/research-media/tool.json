@@ -12,7 +12,8 @@
     "wheels/universal_vibet_search_mcp-0.1.1-py3-none-any.whl",
     "wheels/video_sampler-0.13.0-py3-none-any.whl",
     "wheels/ytfetch-3.2.0-py3-none-any.whl",
-    "wheels/zero_api_key_web_search-23.0.0-py3-none-any.whl"
+    "wheels/zero_api_key_web_search-23.0.0-py3-none-any.whl",
+    "constraints.txt"
   ],
   "timeout_seconds": 7200,
   "tools": [

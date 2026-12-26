@@ -16,7 +16,7 @@ if __name__=='__main__':
     env=ROOT/'.venv'
     venv.EnvBuilder(with_pip=True).create(env)
     python=env/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
-    subprocess.run([str(python),'-m','pip','install',*files],check=True)
+    subprocess.run([str(python),'-m','pip','install','-c',str(ROOT/'constraints.txt'), 'PySocks',*files],check=True)
     subprocess.run([str(python),'-m','pip','check'],check=True)
     subprocess.run([str(python),str(ROOT/'verify.py')],check=True)
     print('Local Python:',python,'\nRegister this manifest in Aethi:',ROOT/'tool.json')
