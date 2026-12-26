@@ -1,42 +1,9 @@
-AETHEXFLOW ULTIMATE DEPLOY 2.7.1 — CLEAN INTEGRATED RELEASE BUILDER
+AETHEXFLOW ISOLATED RELEASE BUILDER
 
-1. Extract the entire ZIP. Run START_BUILDER.cmd on Windows.
-   The current package is selected automatically.
-2. Choose your installed browser if you want to use it for Cloudflare login.
-   Existing authenticated Wrangler or an existing API token is reused.
-   On device login the console displays the code, and the official browser
-   verification link can be opened or copied.
-3. Choose:
-   Deploy Website Only — updates the four existing Workers and D1, leaves
-   the current Aethi.exe download alone. No Windows EXE rebuild required.
-   Build & Deploy Full Release — optionally select your existing trusted EXE;
-   the builder runs its runtime check, reuses it only if Aethi 1.8.0 passes,
-   otherwise builds it locally, then deploys and publishes the verified EXE.
-4. Review the account, database name and UUID, R2 bucket and routes. Back up
-   the existing D1 database before confirming the remote deployment.
-5. Read the console. Source checks, dry-run deploy (within setup), migrations,
-   exact recipe import and remote Worker deploy fail fast on error.
-   Website-only mode verifies website and owner health; full release also
-   verifies the actual public Aethi download SHA-256 and size.
+1. Use the entire current main repository, not an archived 2.7.x gateway ZIP.
+2. Copy .env.example to .env locally. Specify new D1/KV/R2 resources, distinct frontend and owner hostnames, owner password, and independent admin/rate secrets. Do not commit .env.
+3. START_BUILDER.cmd opens the existing Release Builder. Choose Deploy Website Only or Build & Deploy Full Release (Windows).
+4. The Builder authorizes the selected Cloudflare account, calls the same isolated build/deploy code, imports the additive schema and recipes, and checks live authentication boundaries. A full release builds or verifies Aethi.exe, then uploads the bootstrap installer to private R2 and reads it back for SHA-256 verification. Signed release publication is separate in owner settings.
+5. Sign in to the owner site, configure model providers and registration/download permissions, then pair Aethi using the website packet. The original gateway and license worker remain untouched.
 
-SMART_BUILDER.cmd remains available for advanced manual controls, including
-separate login, dry run, Aethi build, R2 publish and custom resource fields.
-All workflows reuse the same repaired builder engine/cache. The old 
-BUILD_AND_DEPLOY_GUI.cmd is now an alias for START_BUILDER.cmd.
-
-Default deployment updates automation, video-plan, gateway and owner-admin.
-An explicitly configured AF_MEDIA_ENABLED=true additionally enables the
-optional pre-existing media Worker; review this in the confirmation message.
-No additional Worker is created by default, and existing routes, licensing
-service, owner secrets and signed update manifests are not changed.
-
-Requires existing Node.js 22+ and npm, Python 3.10+ with Tk, and Cloudflare
-authentication/network access. Full EXE build requires compatible Windows
-64-bit Python. Local GGUF/FFmpeg/OCR resources can be reused; the utility
-does not force these downloads. If the target account is fresh, provision
-the required existing D1/KV/R2 bindings, domain routes and secrets first.
-Optional Desk private/team features still require their Access configuration.
-Live AI inference and paired-device execution require real acceptance checks.
-
-This release integrates the existing Release Builder 1.0 and Smart Builder
-2.1 Repair. It retains the website, Aethi source, D1 recipes, tool packs and original product archives. The obsolete 1.6.0 EXE and previously archived legacy GUI source are excluded from this clean deployable copy; available in the original upload. Never publish the old binary. See CLEAN_RELEASE_REPORT.md.
+CLI equivalent: npm run deploy (or DEPLOY.cmd). Non-deploying check: npm run build. Desktop checks: npm run check:desktop.

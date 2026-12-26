@@ -28,16 +28,6 @@ jobs:
         with:
           python-version: '3.12'
       - run: python tool-packs/research-media/install.py --verify-only
-      - name: Resolve pinned platform dependencies
-        run: |
-          if [ ! -f platform/package-lock.json ]; then
-            npm --prefix platform install --package-lock-only --ignore-scripts --no-audit --no-fund
-          fi
-      - name: Capture generated lockfile for repository maintenance
-        run: |
-          if ! git ls-files --error-unmatch platform/package-lock.json >/dev/null 2>&1; then
-            node -e "const z=require('node:zlib'),f=require('node:fs');const s=z.gzipSync(f.readFileSync('platform/package-lock.json')).toString('base64'); for(let i=0;i<s.length;i+=800) console.log('AFX_LOCK:'+s.slice(i,i+800));"
-          fi
       - run: npm --prefix platform ci
       - run: npm run build
       - run: python -m pip install -r aethi-desktop/requirements.txt

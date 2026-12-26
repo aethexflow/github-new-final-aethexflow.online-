@@ -1,6 +1,6 @@
 """Exercise actual desktop workflow execution and a locally registered executable.
 Only OS-specific DPAPI/hardware and the human approval UI are replaced in this test."""
-import hashlib,json,sys,tempfile,threading,time,shutil,subprocess
+import hashlib,json,sys,tempfile,threading,time,shutil,subprocess,re
 from pathlib import Path
 import Aethi as a
 import workflow_engine as w
@@ -15,7 +15,14 @@ class Desktop:
 def main():
     with tempfile.TemporaryDirectory() as d:
         root=Path(d);workspace=root/'workspace';workspace.mkdir()
-        a.SITE=sys.argv[1];a.APP=root/'app';a.hardware_hash=lambda:hashlib.sha256(b'workflow-fixture').hexdigest()
+        origin=sys.argv[1]
+        assert re.fullmatch(r'http://127\.0\.0\.1:[0-9]+',origin), 'Local test server only'
+        original_origin=a.site_origin
+        try: original_origin(origin)
+        except ValueError: pass
+        else: raise AssertionError('Production must reject non-HTTPS origins')
+        a.site_origin=lambda value: origin if value==origin else original_origin(value)
+        a.SITE=origin;a.APP=root/'app';a.hardware_hash=lambda:hashlib.sha256(b'workflow-fixture').hexdigest()
         a.save_protected=lambda path,obj: None;a.dpapi=lambda data,protect:data
         video=len(sys.argv)>3 and sys.argv[3]=='video'
         packfolder=Path(__file__).resolve().parents[1]/'tool-packs'/('video-editor' if video else 'multi-tools')

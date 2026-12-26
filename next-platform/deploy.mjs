@@ -15,7 +15,7 @@ if(!check){
 }
 if(names.frontend===names.admin||Object.values(names).some(n=>!/^aethexflow-next-[a-z0-9-]+$/.test(n)))throw Error('Use distinct aethexflow-next-* Worker names');
 const old=new Set(['aethexflow_admin_db','bd4785f5-ad95-4753-96bb-d1eb2b5e2bf7','0728f5f81a1c426eb2401fe160d10411','aethexflow-assets']);
-if(['NEXT_D1_ID','NEXT_D1_NAME','NEXT_KV_ID','NEXT_R2_BUCKET'].some(k=>old.has(env[k])))throw Error('Legacy resources are forbidden');
+if(['NEXT_D1_ID','NEXT_D1_NAME','NEXT_KV_ID','NEXT_R2_BUCKET'].some(k=>old.has(String(env[k]||"").toLowerCase())))throw Error('Legacy resources are forbidden');
 if(!check&&(env.NEXT_RATE_SECRET.length<32||env.NEXT_ADMIN_KEY.length<32||env.OWNER_PASSWORD.length<8))throw Error('Configure strong internal secrets and owner password of at least 8 characters');
 if(!check&&env.WRANGLER_CI_OVERRIDE_NAME)throw Error('Use the isolated GitHub manual deploy or npm run deploy locally; do not deploy this multi-worker project through a connected legacy Worker Build');
 const domains={frontend:env.NEXT_PUBLIC_DOMAIN,admin:env.NEXT_OWNER_DOMAIN};

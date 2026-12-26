@@ -1,6 +1,6 @@
 """Linux integration test: the real Gateway/HubAdapter with a deterministic model HTTP fixture.
 Windows DPAPI and MachineGuid are substituted only inside this test; never in production."""
-import hashlib, json, sys, tempfile, threading, time
+import hashlib, json, sys, tempfile, threading, time, re, shutil
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import Aethi as a
@@ -24,7 +24,17 @@ class HeadlessDesktop:
     def send(self,*args): pass
 
 def main():
-    a.SITE=sys.argv[1]
+    origin=sys.argv[1]
+    assert re.fullmatch(r'http://127\.0\.0\.1:[0-9]+',origin), 'Local test server only'
+    original_origin=a.site_origin
+    try: original_origin(origin)
+    except ValueError: pass
+    else: raise AssertionError('Production must reject non-HTTPS origins')
+    a.site_origin=lambda value: origin if value==origin else original_origin(value)
+    a.SITE=origin
+    temp=tempfile.TemporaryDirectory(prefix='aethi-connect-')
+    a.APP=Path(temp.name)
+
     a.hardware_hash=lambda:hashlib.sha256(b'integration-fixture').hexdigest()
     a.save_protected=lambda path,obj: None # no credential file in test
     model=HTTPServer(('127.0.0.1',0),ModelFixture);threading.Thread(target=model.serve_forever,daemon=True).start()
@@ -46,6 +56,6 @@ def main():
             time.sleep(.2)
         raise RuntimeError('No device task received')
     finally:
-        gateway.close();model.shutdown();model.server_close()
+        gateway.close();model.shutdown();model.server_close();temp.cleanup()
 
 if __name__=='__main__': main()
