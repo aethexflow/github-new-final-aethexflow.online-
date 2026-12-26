@@ -1,0 +1,56 @@
+{
+  "protocol": "aethi-tool-v2",
+  "name": "AethexFlow Research & Media Tools",
+  "runtime": "python",
+  "entry": "adapter.py",
+  "files": [
+    "adapter.py",
+    "install.py",
+    "verify.py",
+    "wheel-lock.json",
+    "wheels/ddgs_mcp_server-0.5.1-py3-none-any.whl",
+    "wheels/universal_vibet_search_mcp-0.1.1-py3-none-any.whl",
+    "wheels/video_sampler-0.13.0-py3-none-any.whl",
+    "wheels/ytfetch-3.2.0-py3-none-any.whl",
+    "wheels/zero_api_key_web_search-23.0.0-py3-none-any.whl"
+  ],
+  "timeout_seconds": 7200,
+  "tools": [
+    {
+      "action": "tool_web_search",
+      "description": "Search from local Aethi using provider ddgs, universal or zero. Query is sent to chosen search service; local JSON report. Universal and zero obey their upstream result limits.",
+      "fields": [
+        "provider",
+        "query",
+        "max_results",
+        "destination"
+      ]
+    },
+    {
+      "action": "tool_video_metadata",
+      "description": "Inspect public HTTPS video metadata with ytfetch, without downloading media. Local JSON metadata report.",
+      "fields": [
+        "url",
+        "destination"
+      ]
+    },
+    {
+      "action": "tool_sample_video_frames",
+      "description": "Sample distinct frames from a local video with video_sampler; interval in seconds, output ZIP with images and manifest.",
+      "fields": [
+        "source",
+        "interval",
+        "destination"
+      ]
+    },
+    {
+      "action": "tool_fetch_owned_video",
+      "description": "Fetch an owned, licensed or public-domain video-only stream using ytFetch, no audio. User must confirm rights by setting authorization to authorized. Output new MP4. FFmpeg required.",
+      "fields": [
+        "url",
+        "authorization",
+        "destination"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+.vs-editor{display:grid;gap:14px;min-width:0}
+.vs-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.vs-heading h1{font-size:clamp(25px,3vw,36px);letter-spacing:-.05em;margin:0}.vs-heading p{color:var(--muted);margin:3px 0 0}
+.vs-toolbar,.vs-actions,.vs-monitor{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.vs-toolbar{padding:12px;border:1px solid var(--border);background:var(--panel);border-radius:15px}
+.vs-toolbar>input[type=text]{flex:1;min-width:150px;max-width:270px}
+.vs-editor button{min-height:34px;font-weight:600;font-size:12px;border-radius:9px;white-space:normal}
+.vs-editor input:not([type=file]),.vs-editor select,.vs-editor textarea{min-width:0;max-width:100%;padding:8px 9px}
+.vs-editor textarea{width:100%;resize:vertical;min-height:64px}
+.vs-columns{display:grid;grid-template-columns:minmax(155px,1fr) minmax(260px,2.5fr) minmax(200px,1.3fr);gap:12px;align-items:start}
+.vs-panel{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:14px;min-width:0;box-shadow:var(--afx-shadow)}
+.vs-panel h2{margin:0 0 12px;font-size:17px;letter-spacing:-.025em}.vs-panel h3{font-size:13px;margin:9px 0;color:var(--muted)}
+.vs-assets{display:grid;gap:9px;margin-top:10px;max-height:520px;overflow:auto}
+.vs-asset{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px;padding:9px;border:1px solid var(--border);border-radius:11px;background:var(--panel-alt)}
+.vs-asset strong,.vs-asset small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vs-asset small{font-size:10px;color:var(--muted)}.vs-asset input{grid-column:1/-1;font-size:11px}
+.vs-screen{min-height:170px;max-height:460px;background:#080b11;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;aspect-ratio:16/10}
+.vs-screen canvas{display:block;max-width:100%;max-height:460px;width:auto;height:auto;object-fit:contain}
+.vs-monitor{margin-top:10px}.vs-monitor input[type=range]{flex:1;min-width:110px;padding:0}.vs-monitor span{font-variant-numeric:tabular-nums;font-size:11px;color:var(--muted)}
+.vs-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.vs-field{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted);min-width:0}.vs-field input,.vs-field select{width:100%}.vs-inspector .vs-fields{margin:9px 0}.vs-inspector .vs-actions{margin-top:9px}
+.vs-timeline-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.vs-track{display:flex;align-items:stretch;border:1px solid var(--border);border-radius:10px;overflow:hidden;min-height:74px;background:var(--panel-alt)}
+.vs-track-label{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted);padding:13px 9px;display:flex;align-items:center;border-right:1px solid var(--border)}
+.vs-lane{display:flex;gap:5px;align-items:center;overflow:auto;padding:8px;flex:1;min-width:0}
+.vs-clip{flex-shrink:0;min-width:115px;max-width:320px;min-height:54px!important;text-align:left;background:var(--panel)!important;border:1px solid var(--border)!important;overflow-wrap:anywhere}
+.vs-clip.selected{background:var(--accent-soft)!important;border-color:var(--accent)!important;color:var(--accent)!important}
+.vs-layer{border:1px solid var(--border);border-radius:9px;padding:8px;margin-top:6px}.vs-layer summary{font-size:12px;cursor:pointer}.vs-layer[open] summary{margin-bottom:8px}.vs-layer button{margin-top:8px}
+.vs-status{padding:9px 12px;border-left:3px solid var(--accent);background:var(--panel);color:var(--muted);margin:0}.vs-muted{color:var(--muted);font-size:12px}
+.vs-editor progress{width:100%;accent-color:var(--accent)}
+@media(max-width:1200px){.vs-columns{grid-template-columns:minmax(165px,1fr) minmax(260px,2fr)}.vs-inspector{grid-column:1/-1}.vs-inspector .vs-fields{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}}
+@media(max-width:760px){.vs-columns{grid-template-columns:1fr}.vs-inspector{grid-column:auto}.vs-heading{align-items:start}.vs-assets{max-height:250px}.vs-screen{min-height:170px}.vs-toolbar .vs-field{width:100%}}

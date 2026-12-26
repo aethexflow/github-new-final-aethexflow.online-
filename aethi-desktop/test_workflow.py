@@ -16,9 +16,13 @@ with tempfile.TemporaryDirectory() as d:
     root=Path(d);workspace=root/'workspace';workspace.mkdir()
     a.SITE=sys.argv[1];a.APP=root/'app';a.hardware_hash=lambda:hashlib.sha256(b'workflow-fixture').hexdigest()
     a.save_protected=lambda path,obj: None;a.dpapi=lambda data,protect:data
-    packfolder=Path(__file__).resolve().parents[1]/'tool-packs'/'multi-tools'
+    video=len(sys.argv)>3 and sys.argv[3]=='video'
+    packfolder=Path(__file__).resolve().parents[1]/'tool-packs'/('video-editor' if video else 'multi-tools')
+    if video:
+        ff=shutil.which('ffmpeg');assert ff,'FFmpeg required'
+        subprocess.run([ff,'-v','error','-f','lavfi','-i','testsrc2=s=320x180:r=24:d=2','-c:v','libx264','-threads','2',str(workspace/'source.mp4')],check=True)
     packs=w.extension_protocol.register(packfolder/'tool.json',sys.executable)
-    pack=next(x for x in packs if x['action']=='tool_text_stats');desktop=Desktop(pack);g=a.Gateway()
+    pack=next(x for x in packs if x['action']==('tool_render_video' if video else 'tool_text_stats'));desktop=Desktop(pack);g=a.Gateway()
     try:
         creds=g.enroll(sys.argv[2]);db=a.WorkflowDB(creds['userId']);g.request('POST',a.API+'/aethi/capabilities',{'tools':w.catalog(a,workspace,None,None,[pack])});g.tasks()
         print('READY '+creds['deviceId'],flush=True)
@@ -28,10 +32,15 @@ with tempfile.TemporaryDirectory() as d:
             if tasks:
                 assert tasks[0]['task_type']=='workflow-v1'
                 w.execute(desktop,g,db,workspace,tasks[0],a)
-                assert (workspace/'project'/'notes.txt').read_text()=='Aethi dynamic workflow'
-                assert json.loads((workspace/'project'/'stats.json').read_text())['words']==3
-                assert (workspace/'project.zip').is_file()
-                actual=subprocess.check_output([sys.executable,str(workspace/'project'/'main.py')],text=True);assert actual.strip()=='AethexFlow generated source'
+                if video:
+                    assert (workspace/'render.mp4').is_file() and (workspace/'render.preview.jpg').is_file()
+                    probe=json.loads(subprocess.check_output([shutil.which('ffprobe'),'-v','error','-show_streams','-show_format','-of','json',str(workspace/'render.mp4')],text=True));assert 1.4<float(probe['format']['duration'])<1.9
+                    assert any(x['codec_type']=='video' for x in probe['streams'])
+                else:
+                    assert (workspace/'project'/'notes.txt').read_text()=='Aethi dynamic workflow'
+                    assert json.loads((workspace/'project'/'stats.json').read_text())['words']==3
+                    assert (workspace/'project.zip').is_file()
+                    actual=subprocess.check_output([sys.executable,str(workspace/'project'/'main.py')],text=True);assert actual.strip()=='AethexFlow generated source'
                 print('WORKFLOW_OUTPUT_VERIFIED',flush=True);break
             time.sleep(.2)
         else: raise RuntimeError('No task')

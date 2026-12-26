@@ -68,7 +68,7 @@ def validate(steps,tools,core):
  for s in steps:
   if not isinstance(s,dict) or s.get('action') not in known: raise ValueError('Tool is not available on this device.')
   fields=known[s['action']]['fields']
-  if set(s)!=set(fields)|{'action'} or any(not isinstance(s[k],str) or '\x00' in s[k] or len(s[k].encode())>(48000 if k=='text' else 4096) for k in fields): raise ValueError('Invalid tool parameters.')
+  if set(s)!=set(fields)|{'action'} or any(not isinstance(s[k],str) or '\x00' in s[k] or len(s[k].encode())>(48000 if k in ('text','project') else 4096) for k in fields): raise ValueError('Invalid tool parameters.')
   if s['action'] in core.SCHEMA: core.validate_plan([s])
  return steps
 

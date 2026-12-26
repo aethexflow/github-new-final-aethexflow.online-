@@ -34,3 +34,6 @@ runtime-policy.json
 device.dat
 *.pfx
 *.p12
+
+# Isolated local tool-pack environments
+.venv/

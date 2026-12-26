@@ -60,6 +60,21 @@ async function run({host,goal,history,attachment={},provider,headers,signal,stat
  try{const final=await wait(api,shell,w.id,signal,status);return {workflow:final,console:shell};}
  finally{if(signal?.aborted)void fetch('/api/v1/aethi/tasks/cancel',{method:'POST',credentials:'same-origin',headers:headers(),body:JSON.stringify({taskId:dispatched.taskId})}).catch(()=>{});}
 }
+async function runExplicit({host,goal,steps,headers,signal,status}){
+ const api=client(headers),shell=el('article',undefined,'afx-workflow-console');host.replaceChildren(shell);shell.setAttribute('aria-live','polite');
+ shell.append(el('p','Finding a paired Aethi with the required local tools…'));
+ const {devices}=await api('/devices',undefined,signal);
+ const eligible=devices.filter(d=>steps.every(s=>d.tools.some(t=>t.action===s.action&&t.fields.every(f=>typeof s[f]==='string'))));
+ if(!eligible.length){shell.replaceChildren(el('p','No compatible device. Install the required local tool pack in Aethi, choose its project folder, and reconnect.'));throw Error('No compatible registered Aethi');}
+ const device=await choose(eligible,signal);
+ if(signal?.aborted)throw Error('Cancelled');
+ if(!confirm('Send the exact local workflow parameters to your paired Aethi? Media and other original files remain on your device. Review the operations before dispatch.'))throw Error('Draft cancelled');
+ const d=await api('/draft',{goal,steps,deviceId:device.id,consent:true},signal),w=d.workflow;
+ render(shell,w,api);status?.('Review local workflow');await review(shell,signal);
+ const dispatched=await api('/dispatch',{id:w.id,confirmed:true},signal);
+ try{return {workflow:await wait(api,shell,w.id,signal,status),console:shell};}
+ finally{if(signal?.aborted){void api('/stop',{id:w.id}).catch(()=>{});}}
+}
 async function history({headers,host}){
  const api=client(headers),panel=el('article',undefined,'afx-workflow-console');host.append(panel);panel.append(el('p','Loading workflows…'));try{const d=await api('');panel.replaceChildren(el('strong','Your workflows'),button('My saved recipes',()=>{void recipes({headers,host:panel});}));if(!d.workflows.length)panel.append(el('p','No workflows saved.'));for(const w of d.workflows){const b=button(w.goal+' · '+w.status,async()=>{b.disabled=true;try{const detail=await api('/status?id='+encodeURIComponent(w.id));render(panel,detail.workflow,api);if(detail.workflow.status==='draft'){panel.append(button('Approve & send to Aethi',async()=>{if(!confirm('Send this saved workflow to Aethi?'))return;try{await api('/dispatch',{id:w.id,confirmed:true});await wait(api,panel,w.id,undefined);}catch(e){panel.append(el('p',e.message));}}));}else if(!terminal.has(detail.workflow.status))await wait(api,panel,w.id,undefined);}catch(e){panel.append(el('p',e.message));}finally{b.disabled=false;}});panel.append(b);}}catch(e){panel.replaceChildren(el('p',e.message));}
 }
@@ -72,5 +87,5 @@ async function recipes({headers,host}){
  item.append(button('Remove from my profile',async()=>{if(!confirm('Remove your saved copy?'))return;try{await api('/recipes/delete',{id:r.id});item.remove();}catch(e){item.append(el('p',e.message));}}));host.append(item);}
  }catch(e){host.replaceChildren(el('p',e.message));}
 }
-window.AFXWorkflows={run,history,recipes};
+window.AFXWorkflows={run,runExplicit,history,recipes};
 })();

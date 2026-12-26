@@ -68,5 +68,23 @@ try{
  assert.equal(db.prepare('SELECT count(*) AS n FROM aethi_recipe_templates').get().n,2);
  assert.equal((await call('/aethi/workflows/recipes',{cookie:a})).data.recipes.length,2);
  assert.equal(db.prepare('select count(*) n from aethi_tasks where task_type=?').get('workflow-v1').n,1);
+ // Real explicit editor draft -> signed desktop -> FFmpeg -> verified MP4 receipt.
+ const videoUser=await signup('workflow-video'),vg=await grant(videoUser);
+ const vchild=spawn(testInterpreter.command,[...testInterpreter.args,fileURLToPath(new URL('../../aethi-desktop/test_workflow.py',import.meta.url)),base,vg,'video'],{stdio:['ignore','pipe','pipe']});
+ let vout='',verr='';vchild.stderr.on('data',x=>verr+=x);const vdone=once(vchild,'exit');
+ const vid=await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{vchild.kill();reject(Error('Video device enrollment timeout '+verr));},15000);vchild.stdout.on('data',x=>{vout+=x;const m=vout.match(/READY (dev_[a-f0-9]{32})/);if(m){clearTimeout(timer);resolve(m[1]);}});vchild.once('exit',c=>{clearTimeout(timer);reject(Error('Video device exit '+c+' '+verr));});});
+ try{
+  const doc={name:'Editor QA',ratio:'16:9',height:180,fps:24,clips:[{source:'source.mp4',in:0,out:.75},{source:'source.mp4',in:.75,out:1.5}],audio:[],titles:[{start:0,end:1.5,text:'Aethi editor',size:5,position:'bottom'}]};
+  const body={goal:'Render local editor project',deviceId:vid,consent:true,steps:[{action:'tool_render_video',project:JSON.stringify(doc),destination:'render.mp4'}]};
+  assert.equal((await call('/aethi/workflows/draft',{cookie:a,body})).status,403);
+  assert.equal((await call('/aethi/workflows/draft',{cookie:videoUser,body:{...body,steps:[{action:'tool_missing'}]}})).status,422);
+  const count=modelCalls.length,draft=await call('/aethi/workflows/draft',{cookie:videoUser,body});
+  assert.equal(draft.status,201,JSON.stringify(draft.data));assert.equal(modelCalls.length,count);assert.deepEqual(draft.data.workflow.steps,body.steps);
+  const wid=draft.data.workflow.id;
+  assert.equal((await call('/aethi/workflows/dispatch',{cookie:videoUser,body:{id:wid,confirmed:true}})).status,200);
+  const [vcode]=await Promise.race([vdone,new Promise((_,reject)=>{const t=setTimeout(()=>{vchild.kill();reject(Error('Video task timeout'));},30000);t.unref();})]);assert.equal(vcode,0,verr+' '+vout);assert.match(vout,/WORKFLOW_OUTPUT_VERIFIED/);
+  const rendered=await call('/aethi/workflows/status?id='+wid,{cookie:videoUser});assert.equal(rendered.data.workflow.status,'completed',JSON.stringify(rendered.data));assert.equal(rendered.data.workflow.model,'explicit-local');
+  console.log('PASS: explicit signed editor workflow, no model call, cross-account denial, real FFmpeg MP4 and preview on Python desktop.');
+ }finally{if(vchild.exitCode===null)vchild.kill();}
  console.log('PASS: account-scoped capability registry, AI fixture → validated D1 draft → approve once → signed Python device → five actual source/file/tool steps → verified text report and ZIP → signed step events → consented output preview. Separate encrypted canonical and profile recipes, profile reuse, live console, and cross-account isolation verified.');
 }finally{server.close();db.close();}

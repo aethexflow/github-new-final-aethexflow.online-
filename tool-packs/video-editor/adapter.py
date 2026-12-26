@@ -33,7 +33,7 @@ def main():
     assets={}
     for group in ('clips','audio'):
         values=p.setdefault(group,[])
-        if not isinstance(values,list) or len(values)>100:raise ValueError('Invalid timeline')
+        if not isinstance(values,list):raise ValueError('Invalid timeline')
         for c in values:
             if not isinstance(c,dict):raise ValueError('Invalid clip')
             source=workspace_path(c.pop('source'))

@@ -31,7 +31,7 @@ def register(path,python=None):
     if not isinstance(seconds,int) or not 5<=seconds<=7200:raise ValueError('Invalid tool timeout')
     if runtime=='python':
         if not python or entry.suffix.lower()!='.py':raise ValueError('Choose an existing local Python interpreter')
-        exe=Path(python).resolve(strict=True)
+        exe=Path(os.path.abspath(python))
         if not exe.is_file() or (os.name=='nt' and exe.suffix.lower()!='.exe'):raise ValueError('Invalid Python interpreter')
         cmd=[str(exe),'-B',str(entry)]
     elif runtime=='executable':
@@ -54,7 +54,7 @@ def register(path,python=None):
 def ensure_integrity(pack):
     for name,expected in pack['files'].items():
         p=Path(name)
-        if not p.is_file() or p.is_symlink() or sha(p)!=expected:raise ValueError('Tool pack changed. Re-register after local review: '+p.name)
+        if not p.is_file() or (p.is_symlink() and name!=pack['exe']) or sha(p)!=expected:raise ValueError('Tool pack changed. Re-register after local review: '+p.name)
 
 def stop_process(proc):
     if proc.poll() is not None:return

@@ -22,7 +22,7 @@ function cleanSteps(v:any,tools:Tool[]){
  const known=new Map(tools.map(t=>[t.action,t]));
  return v.map(s=>{
   if(!s||typeof s!=='object'||Array.isArray(s))throw Error('Invalid workflow step');
-  const tool=known.get(s.action);if(!tool||Object.keys(s).length!==tool.fields.length+1||tool.fields.some(f=>!Object.hasOwn(s,f)||typeof s[f]!=='string'||s[f].includes('\x00')||bytes(s[f])>(f==='text'?48000:4096)))throw Error('Action is not available on this device or has invalid arguments');
+  const tool=known.get(s.action);if(!tool||Object.keys(s).length!==tool.fields.length+1||tool.fields.some(f=>!Object.hasOwn(s,f)||typeof s[f]!=='string'||s[f].includes('\x00')||bytes(s[f])>(['text','project'].includes(f)?48000:4096)))throw Error('Action is not available on this device or has invalid arguments');
   return {action:tool.action,...Object.fromEntries(tool.fields.map(f=>[f,s[f]]))};
  });
 }
@@ -104,6 +104,17 @@ export async function workflowRoute(request:Request,env:any,path:string,auth:any
  if(path==='/api/aethi/workflows/devices'&&method==='GET'){
   const rows=await db.prepare('SELECT d.id,c.revision,c.tools_json,p.last_seen FROM account_devices d JOIN aethi_capabilities c ON c.device_id=d.id AND c.user_id=d.user_id JOIN aethi_device_presence p ON p.device_id=d.id WHERE d.user_id=? AND d.revoked_at IS NULL AND d.expires_at>? ORDER BY p.last_seen DESC').bind(uid,now).all();
   return json({ok:true,devices:rows.results.map((r:any)=>({id:r.id,revision:r.revision,last_seen:r.last_seen,tools:JSON.parse(r.tools_json)}))});
+ }
+ // Deterministic editor/tool drafts: never call a cloud model for explicit steps.
+ if(path==='/api/aethi/workflows/draft'&&method==='POST'){
+  if(!isText(body?.goal,10000)||typeof body.deviceId!=='string'||body.consent!==true)return fail('Goal, device and explicit workflow consent required');
+  const cap=await db.prepare('SELECT c.revision,c.tools_json FROM aethi_capabilities c JOIN account_devices d ON d.id=c.device_id AND d.user_id=c.user_id WHERE c.user_id=? AND c.device_id=? AND d.revoked_at IS NULL AND d.expires_at>?').bind(uid,body.deviceId,now).first();
+  if(!cap)return fail('No compatible device registry',403);
+  try{
+   const steps=cleanSteps(body.steps,cleanTools(JSON.parse(cap.tools_json))),id='wf_'+rnd();
+   await db.prepare('INSERT INTO aethi_workflows(id,user_id,device_id,revision,goal,steps_json,model,created_at) VALUES(?,?,?,?,?,?,?,?)').bind(id,uid,body.deviceId,cap.revision,body.goal,JSON.stringify(steps),'explicit-local',now).run();
+   return json({ok:true,workflow:{id,deviceId:body.deviceId,goal:body.goal,steps,model:'explicit-local',status:'draft'}},201);
+  }catch{return fail('Explicit steps do not fit the selected device tool registry or packet size',422);}
  }
  if(path==='/api/aethi/workflows/plan'&&method==='POST'){
   if(!isText(body?.goal,10000)||typeof body.deviceId!=='string'||body.consent!==true)return fail('Goal, device and planning consent required');

@@ -45,3 +45,6 @@ For local Windows build/deploy use `START_BUILDER.cmd`. Aethi's local runtime ca
 ### Push this prepared project
 
 `PUSH_TO_GITHUB.cmd` can initialize and push the source to the owner's explicitly selected repository using the user's existing GitHub credential manager. It refuses a different remote or divergent branch and never force-pushes. It is a fallback if the connected integration lacks access.
+
+## Local video and research tools
+See [Unified integration and video studio](docs/UNIFIED_INTEGRATION.md) and [Research & Media wheel pack](tool-packs/research-media/README.md). Install these tool packs on Aethi, not Cloudflare. GitHub Actions verifies the actual native MP4 pipeline and tests the isolated wheel environment.

@@ -5,7 +5,19 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
-      deploy:
+      research-media-tools:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Ensure FFmpeg
+        run: command -v ffmpeg && command -v ffprobe || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Install supplied wheels and verify local tools
+        run: python tool-packs/research-media/install.py
+
+  deploy:
         description: 'Deploy all core Workers to existing Cloudflare resources'
         type: boolean
         default: false
@@ -44,12 +56,19 @@ jobs:
         shell: bash
         run: |
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - name: Ensure FFmpeg and FFprobe for real editor verification
+        run: command -v ffmpeg && command -v ffprobe || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - name: API / D1 / signed Aethi / security integration tests
         run: npm run check:ci
       - name: Aethi capacity regression
         run: python ../aethi-desktop/test_runtime_capacity.py
       - name: Browser workflow integration
         run: npm run check:workflow-ui
+      - name: Video editor browser and native rendering
+        run: |
+          node scripts/check-video-editor-ui.mjs
+          python ../tool-packs/video-editor/verify.py
+          python ../tool-packs/research-media/install.py --verify-only
       - name: Bundle all core Workers (dry run, no cloud credentials)
         run: npm run build:all
 
