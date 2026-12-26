@@ -1,0 +1,1 @@
+{"name":"aethexflow-next","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"build":"node build.mjs","deploy":"node deploy.mjs"},"devDependencies":{"wrangler":"4.171.0"}}
