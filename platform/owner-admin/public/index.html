@@ -67,8 +67,9 @@
       <div class="row"><button type="button" onclick="loadPresentation()">Load</button><button type="button" onclick="stagePresentation()">Stage draft</button><button type="button" onclick="publishPresentation()">Publish draft</button><button class="sec" type="button" onclick="rollbackPresentation()">Restore previous</button></div>
       <div class="row"><input id="thumbnailModule" placeholder="Module ID (e.g. chat)" aria-label="Module ID"><input type="file" id="thumbnailFile" accept="image/png,image/jpeg,image/webp"><button type="button" onclick="uploadThumbnail()">Add thumbnail to draft</button></div><pre id="presentationStatus">Connect to load settings.</pre>
     </div>
-    <section class="card">
+    <section class="card" id="productCatalog">
       <h2>Software library · public releases</h2>
+      <p><a href="/owner-workspace/#pipeline">Review current-version QA in Product Pipeline</a> before publishing.</p>
       <p class="muted">Save a draft, upload a compiled EXE, MSI or distribution ZIP (up to 25 MiB), or attach an existing R2 package, then explicitly publish it as a free public download. Do not upload source code or paid-only packages. Licensing is separate.</p>
       <div class="row"><button type="button" id="catalogLoad">Load products</button><button class="sec" type="button" id="catalogNew">New product</button><a href="/software" data-public-path="/software" target="_blank" rel="noopener">Open public catalog</a></div>
       <div id="catalogList" class="catalog-list"></div>

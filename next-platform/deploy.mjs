@@ -136,6 +136,9 @@ await smoke(origins.frontend,'/owner-panel/',r=>r.status===404,'public owner rou
 await smoke(origins.admin,'/owner-panel/',r=>r.status===303&&new URL(r.headers.get('location')||'/',origins.admin).href===origins.admin+'/owner-auth/login','owner password gate');
 await smoke(origins.admin,'/owner-workspace/',r=>r.status===303&&new URL(r.headers.get('location')||'/',origins.admin).href===origins.admin+'/owner-auth/login','owner workspace password gate');
 await smoke(origins.admin,'/owner-workspace/workspace.css',r=>r.status===303,'owner stylesheet protected');
+await smoke(origins.admin,'/owner-workspace/workspace.js',r=>r.status===303,'owner product script protected');
+await smoke(origins.admin,'/owner/workspace/summary',r=>r.status===401,'owner product ledger protected');
+await smoke(origins.frontend,'/owner/workspace/summary',r=>r.status===404,'owner product ledger excluded from frontend');
 await smoke(origins.frontend,'/owner-workspace/',r=>r.status===404,'owner workspace excluded from public host');
 await smoke(origins.admin,'/api/models',r=>r.status===401,'anonymous owner API blocked');
 await smoke(origins.admin,'/owner-auth/login',async r=>r.ok&&(await r.text()).includes('name=password'),'owner login page');

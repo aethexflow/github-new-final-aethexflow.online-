@@ -4,9 +4,9 @@ import {openFile,packet,applyEdits,exportFile,record,digest} from '../platform/g
 import {pack,unzip} from '../platform/gateway/public/afx/files.js';
 const temp=mkdtempSync(join(tmpdir(),'afx-control-'));
 const base=createLocalRuntime(temp);
-const files=new Map();const bucket={async put(k,input){const data=typeof input==='string'?new TextEncoder().encode(input):new Uint8Array(await new Response(input).arrayBuffer());files.set(k,data);},async get(k){const data=files.get(k);return data?{size:data.length,body:new Response(data).body,text:async()=>new TextDecoder().decode(data),arrayBuffer:async()=>data.buffer}:null;},async head(k){const d=files.get(k);return d?{size:d.length}:null;},async delete(k){files.delete(k);}};
+const files=new Map();const bucket={async put(k,input){const data=typeof input==='string'?new TextEncoder().encode(input):new Uint8Array(await new Response(input).arrayBuffer());files.set(k,data);return {etag:'test-etag',size:data.length};},async get(k){const data=files.get(k);return data?{etag:'test-etag',size:data.length,body:new Response(data).body,text:async()=>new TextDecoder().decode(data),arrayBuffer:async()=>data.buffer}:null;},async head(k){const d=files.get(k);return d?{etag:'test-etag',size:d.length}:null;},async delete(k){files.delete(k);}};
 const e={...base.env,ASSETS_BUCKET:bucket,OWNER_PASSWORD:'test-owner-secret',ADMIN_API_KEY:'a'.repeat(40),AF_RATE_SECRET:'b'.repeat(40),WORKERS_AI:{run:async()=>({response:'verified test reply'})}};
-const ownerAssets={fetch:async req=>{const p=new URL(req.url).pathname;if(p==='/owner-workspace/index.html'||p==='/owner-workspace/workspace.css'){const file=readFileSync(new URL('../platform/owner-admin/public'+p,import.meta.url));return new Response(req.method==='HEAD'?null:file,{headers:{'content-type':p.endsWith('.css')?'text/css':'text/html'}});}return e.ASSETS.fetch(req);}};
+const ownerAssets={fetch:async req=>{const p=new URL(req.url).pathname;if(p==='/owner-workspace/index.html'||p==='/owner-workspace/workspace.css'||p==='/owner-workspace/workspace.js'){const file=readFileSync(new URL('../platform/owner-admin/public'+p,import.meta.url));return new Response(req.method==='HEAD'?null:file,{headers:{'content-type':p.endsWith('.css')?'text/css':p.endsWith('.js')?'application/javascript':'text/html'}});}return e.ASSETS.fetch(req);}};
 const admin={...e,ROLE:'admin',ASSETS:ownerAssets},front={...e,ROLE:'frontend'};
 const request=(role,path,method='GET',body,cookie,extra={})=>{const origin='https://'+role+'.example.test';return new Request(origin+path,{method,headers:{'CF-Connecting-IP':'192.0.2.1',...(method!=='GET'?{Origin:origin}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{}),...(cookie?{Cookie:cookie}:{}),...extra},...(body!==undefined?{body:JSON.stringify(body)}:{})});};
 const call=(role,path,method,body,cookie,extra)=>worker.fetch(request(role,path,method,body,cookie,extra),role==='admin'?admin:front);
@@ -29,6 +29,40 @@ test('owner login password, owner-only assets, separate user scopes and D1 polic
  assert.equal((await call('admin','/owner-workspace/not-allowed.js','GET',undefined,ownerCookie)).status,404);
  const ownerPage=await call('admin','/owner-workspace/','GET',undefined,ownerCookie);assert.equal(ownerPage.status,200);assert.match(ownerPage.headers.get('cache-control'),/no-store/);assert.match(await ownerPage.text(),/Assalam o Alaikum/);
  const ownerCss=await call('admin','/owner-workspace/workspace.css','GET',undefined,ownerCookie);assert.equal(ownerCss.status,200);assert.match(ownerCss.headers.get('content-type'),/text\/css/);
+ // Private inventory, real D1 review persistence, current-revision QA gate, and catalog publish.
+ assert.equal((await call('admin','/owner-workspace/workspace.js')).status,303);
+ assert.equal((await call('frontend','/owner-workspace/workspace.js')).status,404);
+ const ownerJs=await call('admin','/owner-workspace/workspace.js','GET',undefined,ownerCookie);
+ assert.equal(ownerJs.status,200);assert.match(ownerJs.headers.get('content-type'),/javascript/);
+ assert.equal((await call('admin','/owner/workspace/summary')).status,401);
+ assert.equal((await call('frontend','/owner/workspace/summary','GET',undefined,ownerCookie)).status,404);
+ const summary=async()=>{const res=await call('admin','/owner/workspace/summary','GET',undefined,ownerCookie);assert.equal(res.status,200,await res.clone().text());return res.json();};
+ const save=body=>call('admin','/owner/workspace/products/save','POST',body,ownerCookie);
+ const inventory=await summary();assert.deepEqual(inventory.bindings,{D1:'reachable',KV:'reachable',R2:'reachable'});assert.equal(inventory.warnings.length,0);assert.ok(inventory.items.some(x=>x.id==='module:chat'));assert.ok(inventory.items.some(x=>x.id==='tool:json-formatter'));assert.ok(inventory.items.every(x=>!x.releaseReady));
+ const qa={functional:true,customerUX:true,security:true,distribution:true};
+ const formData={id:'',title:'Owner QA fixture',version:'1.0',sourceRevision:null,revision:0,stage:'backlog',qa:{functional:false,customerUX:false,security:false,distribution:false},evidence:'',reference:'test-only project',blocker:'',nextAction:'Test the product'};
+ assert.equal((await save({...formData,stage:'release-ready'})).status,409);
+ assert.equal((await call('admin','/owner/workspace/products/save','POST',formData,ownerCookie,{Origin:'https://other.example.test'})).status,401);
+ const createReview=await save(formData);assert.equal(createReview.status,201);const manual=await createReview.json();
+ const fromDB=(await summary()).items.find(x=>x.id===manual.id);assert.equal(fromDB.title,formData.title);assert.equal(fromDB.revision,1);
+ const ready={...formData,id:manual.id,revision:1,stage:'release-ready',qa,evidence:'Integration-test fixture QA evidence'};
+ assert.equal((await save(ready)).status,200);assert.equal((await save(ready)).status,409);assert.ok((await summary()).items.find(x=>x.id===manual.id).releaseReady);
+ const sku='qa-release',key='software/public/'+sku+'/test.zip',packageBytes=new Uint8Array([80,75,3,4,0,1,2,3]);files.set(key,packageBytes);
+ const packageSha=await digest(packageBytes);
+ await e.DB.prepare("INSERT INTO software_catalog_v1(sku,title,description,category,platform,version,status,package_key,package_name,package_size,package_etag,package_sha256,revision,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(sku,'QA fixture package','Test only','Desktop','Windows','1.0.0','draft',key,'test.zip',packageBytes.length,'test-etag',packageSha,1,Date.now()).run();
+ const publish=revision=>call('admin','/owner/catalog/publish','POST',{sku,revision},ownerCookie);
+ assert.equal((await publish(1)).status,409);
+ const catalogReview={...ready,id:'catalog:'+sku,version:'1.0.0',sourceRevision:1,revision:0};
+ const reviewed=await save(catalogReview);assert.equal(reviewed.status,201,await reviewed.clone().text());
+ // New draft revision invalidates previous evidence even if the visible version string did not change.
+ await e.DB.prepare('UPDATE software_catalog_v1 SET revision=2 WHERE sku=?').bind(sku).run();
+ assert.equal((await publish(2)).status,409);assert.equal((await summary()).items.find(x=>x.id==='catalog:'+sku).stage,'testing');
+ assert.equal((await save({...catalogReview,revision:1,sourceRevision:2})).status,200);
+ // Missing R2 object must not publish even with QA.
+ files.delete(key);assert.equal((await publish(2)).status,409);files.set(key,packageBytes);
+ const published=await publish(2);assert.equal(published.status,200,await published.clone().text());assert.equal((await summary()).items.find(x=>x.id==='catalog:'+sku).stage,'published');
+ const customerCatalog=await call('frontend','/api/catalog');assert.equal(customerCatalog.status,200);assert.ok((await customerCatalog.json()).products.some(p=>p.sku===sku));
+ assert.equal((await call('frontend','/api/catalog/'+sku+'/download')).status,401);
  const cfg=await call('admin','/owner/settings','GET',undefined,ownerCookie);assert.equal(cfg.status,200);
  assert.equal((await cfg.json()).settings.AF_AI_MAX_OUTPUT_TOKENS,'0');
  const cross=await call('frontend','/api/account/me','GET',undefined,ownerCookie);assert.equal((await cross.json()).account,null);
@@ -38,6 +72,7 @@ test('owner login password, owner-only assets, separate user scopes and D1 polic
  assert.throws(()=>validateSettings({OWNER_PASSWORD:'no'}));
  const signup=await call('frontend','/api/account/signup','POST',{username:'testuser',password:'test-password-123'});assert.equal(signup.status,201);userCookie=signup.headers.get('set-cookie').split(';')[0];
  assert.equal((await call('admin','/owner/settings','GET',undefined,userCookie)).status,401);
+ assert.equal((await call('admin','/owner/workspace/summary','GET',undefined,userCookie)).status,401);
  assert.equal((await call('admin','/owner-workspace/','GET',undefined,userCookie)).status,303);
  const accounts=await (await call('admin','/owner/download-permissions','GET',undefined,ownerCookie)).json();assert.equal(accounts.accounts.length,1);assert.equal((await call('frontend','/api/bridge/download','GET',undefined,userCookie)).status,403);
  assert.equal((await call('admin','/owner/download-permissions','POST',{userId:accounts.accounts[0].user_id,allowed:true},ownerCookie)).status,200);

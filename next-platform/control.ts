@@ -5,6 +5,7 @@ import video from '../platform/blocks/block-video-plan/src/index.ts';
 import {accountIdentity, cookieToken, OWNER_UID} from '../platform/gateway/src/accounts.ts';
 import {timingSafeEqual,createHash} from 'node:crypto';
 import {verifyReleaseEnvelope} from '../platform/gateway/src/release-feed.ts';
+import {productWorkspace,checkCatalogReadiness} from './owner-product-pipeline.ts';
 const json=(data:any,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});
 const hash=async(s:string)=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))).toString('hex');
 const rand=()=>Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('hex');
@@ -98,12 +99,20 @@ export default {
     if(!browser)return json({ok:false,error:'Owner browser session required'},403);
     if(!['GET','HEAD'].includes(r.method))return json({ok:false,error:'Method not allowed'},405);
     if(p==='/owner-workspace')return Response.redirect(u.origin+'/owner-workspace/',303);
-    const allowed=new Map([['/owner-workspace/','/owner-workspace/index.html'],['/owner-workspace/index.html','/owner-workspace/index.html'],['/owner-workspace/workspace.css','/owner-workspace/workspace.css']]);
+    const allowed=new Map([['/owner-workspace/','/owner-workspace/index.html'],['/owner-workspace/index.html','/owner-workspace/index.html'],['/owner-workspace/workspace.css','/owner-workspace/workspace.css'],['/owner-workspace/workspace.js','/owner-workspace/workspace.js']]);
     const assetPath=allowed.get(p);if(!assetPath)return json({ok:false,error:'Not found'},404);
     const asset=await e.ASSETS.fetch(new Request(new URL(assetPath,u),{method:r.method}));
-    const type=asset.headers.get('content-type')||'';if(!asset.ok||!(assetPath.endsWith('.css')?type.includes('text/css'):type.includes('text/html')))return json({ok:false,error:'Owner workspace asset unavailable'},404);
-    const h=new Headers(asset.headers);h.set('cache-control','private, no-store');h.set('x-frame-options','DENY');h.set('x-content-type-options','nosniff');h.set('referrer-policy','no-referrer');h.set('x-robots-tag','noindex, nofollow');h.set('content-security-policy',"default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+    const type=asset.headers.get('content-type')||'';if(!asset.ok||!(assetPath.endsWith('.css')?type.includes('text/css'):assetPath.endsWith('.js')?/(javascript|ecmascript)/i.test(type):type.includes('text/html')))return json({ok:false,error:'Owner workspace asset unavailable'},404);
+    const h=new Headers(asset.headers);h.set('cache-control','private, no-store');h.set('x-frame-options','DENY');h.set('x-content-type-options','nosniff');h.set('referrer-policy','no-referrer');h.set('x-robots-tag','noindex, nofollow');h.set('content-security-policy',"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
     return new Response(r.method==='HEAD'?null:asset.body,{status:asset.status,headers:h});
+   }
+   if(isOwner&&p.startsWith('/owner/workspace/')){
+    if(!browser)return json({ok:false,error:'Owner browser session required'},403);
+    const response=await productWorkspace(r,e,p);if(response)return response;
+   }
+   if(isOwner&&p==='/owner/catalog/publish'&&r.method==='POST'){
+    if(!browser||r.headers.get('Origin')!==u.origin)return json({ok:false,error:'Forbidden'},403);
+    const reason=await checkCatalogReadiness(e,await r.clone().json().catch(()=>null));if(reason)return json({ok:false,error:reason},409);
    }
    if(isOwner&&p==='/owner/settings'){
     if(r.method==='GET')return json({ok:true,settings:cfg});

@@ -89,7 +89,9 @@ export async function ownerCatalog(request:Request,env:any,path:string){
    if(r.status!=='draft'||!isPackage(r))return fail('Save a draft and upload its release package first',409);
    const meta=await env.ASSETS_BUCKET.head(r.package_key);
    if(!meta||meta.etag!==r.package_etag||meta.size!==r.package_size)return fail('Stored package missing or changed; upload it again',409);
-   const changed=await env.DB.prepare("UPDATE software_catalog_v1 SET status='published',revision=revision+1,updated_at=? WHERE sku=? AND status='draft' AND revision=? RETURNING sku").bind(now,sku,r.revision).first();
+   // Isolated owner workspace requires a current-version QA record in the same atomic publication update.
+   const qaGuard=env.AFX_OWNER_MODE==='true'?` AND EXISTS (SELECT 1 FROM afx_product_pipeline_v1 q WHERE q.id='catalog:'||software_catalog_v1.sku AND q.stage='release-ready' AND q.source_version=software_catalog_v1.version AND q.source_revision=software_catalog_v1.revision AND trim(q.evidence)<>'' AND trim(q.blocker)='' AND json_extract(q.qa_json,'$.functional')=1 AND json_extract(q.qa_json,'$.customerUX')=1 AND json_extract(q.qa_json,'$.security')=1 AND json_extract(q.qa_json,'$.distribution')=1)`:'';
+   const changed=await env.DB.prepare("UPDATE software_catalog_v1 SET status='published',revision=revision+1,updated_at=? WHERE sku=? AND status='draft' AND revision=?"+qaGuard+" RETURNING sku").bind(now,sku,r.revision).first();
    if(!changed)return fail('Draft changed; reload it',409);
    return reply({ok:true,product:await rowFor(env,sku)});
   }

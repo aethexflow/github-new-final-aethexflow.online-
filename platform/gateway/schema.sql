@@ -290,3 +290,15 @@ CREATE INDEX IF NOT EXISTS idx_aethi_recipe_runs_user ON aethi_recipe_runs(user_
 CREATE TABLE IF NOT EXISTS afx_next_policy (id INTEGER PRIMARY KEY CHECK(id=1),settings_json TEXT NOT NULL);
 
 CREATE TABLE IF NOT EXISTS afx_download_grants (user_id TEXT PRIMARY KEY REFERENCES accounts(user_id) ON DELETE CASCADE);
+
+-- Owner-only product readiness ledger; catalog delivery remains in software_catalog_v1.
+CREATE TABLE IF NOT EXISTS afx_product_pipeline_v1 (
+ id TEXT PRIMARY KEY,
+ title TEXT NOT NULL, reference TEXT NOT NULL DEFAULT '',
+ stage TEXT NOT NULL DEFAULT 'backlog' CHECK(stage IN ('backlog','development','testing','blocked','release-ready')),
+ qa_json TEXT NOT NULL DEFAULT '{}', evidence TEXT NOT NULL DEFAULT '',
+ blocker TEXT NOT NULL DEFAULT '', next_action TEXT NOT NULL DEFAULT '',
+ source_version TEXT NOT NULL DEFAULT '', source_revision INTEGER,
+ revision INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_afx_product_pipeline_stage ON afx_product_pipeline_v1(stage,updated_at);
