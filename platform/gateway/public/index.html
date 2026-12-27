@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AethexFlow — AI & practical tools for your work</title>
   <link rel="canonical" href="/">
-  <meta name="theme-color" content="#0d0e11" />
-  <script>try{const t=localStorage.getItem('afx.ui.theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <meta name="theme-color" content="#0c1930" />
+  <script>try{const t=localStorage.getItem('afx.ui.theme');document.documentElement.dataset.theme=t==='light'?'light':'dark';}catch(e){}</script>
   <link rel="stylesheet" href="/afx/workspace.css?v=unified16">
   <link rel="stylesheet" href="/afx/studio.css?v=unified16">
   <link rel="stylesheet" href="/afx/unified.css?v=2">
   <link rel="stylesheet" href="/afx/premium.css?v=agent26">
 <script src="/afx/archive.js"></script><link rel="stylesheet" href="/afx/archive.css">
   <link rel="stylesheet" href="/afx/workspace-polish.css?v=271aaa">
+  <link rel="stylesheet" href="/afx/milky-glass.css?v=1">
 </head>
 <body>
   <div class="shell">
@@ -30,22 +31,23 @@
       <div id="afHistory"></div><div class="sidebar-foot">
         <div><span class="status-dot" id="hubDot"></span><span id="hubStatus">Aethi: Checking devices…</span></div>
         <div id="userIdLabel">Workspace: Initializing…</div>
-        <div class="pill-row"><button class="btn btn-secondary" id="accountBtn" type="button">Sign in / Sign up</button>
-          <button class="btn btn-secondary" id="themeToggleBtn" type="button">Light / dark</button>
-          
-        </div>
+
       </div>
     </aside>
 
     <main class="main">
       <div class="topbar">
+        <span class="afx-glass-page" id="afxPageTitle">Overview</span>
         <details class="workspace-settings"><summary>Settings</summary><form class="adapt-bar" id="adaptForm">
           <input id="adaptInput" type="text" placeholder="e.g. dark mode" aria-label="Workspace preference" />
           <button class="btn" type="submit">Apply</button>
-        </form></details><a class="btn" href="/create/">Image &amp; video</a><a class="btn" href="/desk">Product Desk ↗</a><a class="btn download-main" href="/api/bridge/download"><span id="downloadLabel">Download Aethi</span></a>
+        </form></details><a class="btn" href="/create/">Image &amp; video</a><a class="btn" href="/desk">Product Desk ↗</a><a class="btn download-main" href="/api/bridge/download"><span id="downloadLabel">Download Aethi</span></a>        <div class="afx-glass-header-account"><button class="btn btn-secondary" id="accountBtn" type="button">Sign in / Sign up</button>
+          <button class="btn btn-secondary" id="themeToggleBtn" type="button">Light / dark</button>
+          
+        </div>
       </div>
 
-      <section class="hero"><div><h1 id="workspaceGreeting">Peace be upon you</h1><p id="workspaceTagline">Chat with AI or send tasks to your connected Aethi device.</p></div></section><div id="workspaceContainer"><div class="workspace-loading" role="status">Loading workspace…</div></div>
+      <section class="hero"><div><h1 id="workspaceGreeting">Assalam o Alaikum</h1><p id="workspaceTagline">Chat with AI or send tasks to your connected Aethi device.</p></div></section><div id="workspaceContainer"><div class="workspace-loading" role="status">Loading workspace…</div></div>
       <footer class="afx-footer"><details><summary>About &amp; data privacy</summary><p>AethexFlow combines online AI and local browser tools. Files opened in Files &amp; projects remain in this tab unless you choose to include selected content in an AI request. Chat text is encrypted at rest in Cloudflare until the configured expiry; pinned messages expire too. This browser saves encrypted device copies when chat syncs. Remove them under History → On this device. Chat prompts and explicitly shared image previews are processed online. This is a product information notice, not a full privacy policy or terms of sale.</p></details><span>AethexFlow</span></footer>
     </main>
     <aside class="st-preview-rail" id="stPreviewRail" aria-label="Workspace preview"><header class="st-rail-head"><div><span class="st-kicker">WORKSPACE</span><h2>Preview</h2></div><button id="stPreviewClose" type="button" aria-label="Hide preview">×</button></header><div id="stPreviewContent"></div><div class="st-rail-foot"><button type="button" id="stPreviewFiles">Open local files</button></div></aside>
@@ -79,7 +81,8 @@
     <div id="accountRecoveryPanel" hidden><p>Save this recovery code privately. It will not be shown again after closing this window.</p><input id="accountRecoverySecret" type="password" readonly autocomplete="off" spellcheck="false" aria-label="New recovery code"><div class="afx-account-links"><button type="button" id="accountReveal">Show code</button><button type="button" id="accountCopyRecovery">Copy code</button></div><p class="afx-account-muted">Do not share or screenshot your recovery code.</p><button class="btn afx-account-primary" id="accountRecoveryDone" type="button">Done</button></div>
     <p id="accountSecurityStatus" role="status" class="afx-account-status"></p>
   </dialog>
-  <script src="/afx/workspace.js?v=271aaa"></script>
+  <script src="/afx/workspace.js?v=glass1"></script>
+  <script src="/afx/glass-voice.js?v=1"></script>
   <link rel="stylesheet" href="/afx/workflows.css?v=3"><script src="/afx/workflows.js?v=video1"></script>
   <script src="/afx/studio.js?v=unified16"></script>
   <link rel="stylesheet" href="/afx/video-editor.css?v=1"><script src="/afx/video-editor.js?v=1"></script>
@@ -93,8 +96,8 @@
   <script src="/afx/chat-documents.js?v=271aaa"></script>
   <script src="/afx/cloud-timeline.js?v=23"></script>
   <script src="/afx/voice-session.js?v=23"></script>
-  <script src="/afx/premium.js?v=271aaa"></script>
-  <script src="/afx/unified.js?v=21"></script>
+  <script src="/afx/premium.js?v=glass1"></script>
+  <script src="/afx/unified.js?v=glass1"></script>
   <script>
     (function () {
       const STORAGE_UID = 'afx_user_id';
@@ -160,7 +163,7 @@
           document.getElementById('workspaceGreeting').textContent=presentationConfig.greeting;
           document.getElementById('workspaceTagline').textContent=presentationConfig.tagline;
           document.getElementById('downloadLabel').textContent=presentationConfig.downloadLabel;
-          if(state.user){if(!themeSaving)applyTheme(state.user.theme,state.user?.preferences?.accentColor);renderNav();}window.AFX.apply();
+          if(state.user){if(!themeSaving)applyTheme(document.documentElement.dataset.theme,state.user?.preferences?.accentColor);renderNav();}window.AFX.apply();
         }catch(_){/* Bundled presentation remains usable offline. */}
       }
       function authHeaders() {
@@ -212,16 +215,16 @@
 
       const localPages=window.AFXModuleRegistry;
       const pages=()=>[localPages[0],...state.blocks,...localPages.slice(1).filter(p=>!state.blocks.some(b=>b.id===p.id))];
-      function navigatePage(id){if(!pages().some(b=>b.id===id))return;state.activeBlockId=id;history.pushState({},'','/'+id);renderNav();renderActiveBlock();}
+      function navigatePage(id){if(!pages().some(b=>b.id===id))return;state.activeBlockId=id;history.pushState({},'',id==='home'?'/':'/'+id);renderNav();renderActiveBlock();}
       function applySchema(data) {
         if (data.credentials) {
           localStorage.setItem(STORAGE_UID, data.credentials.userId);
           localStorage.setItem(STORAGE_TOK, data.credentials.userToken);
         }
         state.user = data.user;
-        state.blocks = data.blocks || [];state.publicBlocks=data.publicBlocks;
+        state.blocks = data.blocks || [];state.publicBlocks=data.publicBlocks;state.schemaReady=true;
         window.AFX.configure({user:state.user,accountRequest,authHeaders,refreshBase:loadPresentation});
-        applyTheme(state.user?.theme || 'light', state.user?.preferences?.accentColor);
+        applyTheme(document.documentElement.dataset.theme || 'dark', state.user?.preferences?.accentColor);
 
         document.getElementById('userIdLabel').textContent = 'Workspace: ' + (state.user?.userId || 'anon');
         document.getElementById('envLabel').textContent =
@@ -303,7 +306,7 @@
         const log=container.querySelector('#chatLog'), form=container.querySelector('#chatForm'), model=container.querySelector('#chatModel'), prompt=container.querySelector('#chatPrompt'), status=container.querySelector('#chatStatus');const send=form.querySelector('button[type=submit]'),stop=form.querySelector('#chatStop'),local=form.querySelector('#chatRunLocal');let modelsReady=false,mediaSettings={available:[],referenceEditing:false},attachmentPolicy={contextChars:0,bodyBytes:0,imageBytes:0};local.disabled=true;const busy=(on)=>{send.disabled=on||!modelsReady;stop.disabled=!on;local.disabled=on||!modelsReady;model.disabled=on||!modelsReady;for(const id of ['chatNewThread','chatThread','chatRenameThread','chatDeleteThread','chatClear','chatRetryArchive']){const n=container.querySelector('#'+id);if(n)n.disabled=on;}send.textContent=on?'Working…':'Send';status.classList.toggle('afx-working',on);};
         let packetUI;const historyKey=chatKey(),historyThread=activeThread;let items=readChat();const search=container.querySelector('#chatSearch'),retention=container.querySelector('#chatRetention');retention.value=String(retentionHours);
         const message=(role,content,label)=>{const el=document.createElement('div');el.className='message '+role;const meta=document.createElement('div');meta.className='message-meta';meta.textContent=label;el.append(meta,document.createTextNode(content));log.append(el);return el;};
-        const draw=()=>{items=recentChat(items);log.replaceChildren();if(!items.length){const empty=document.createElement('div');empty.className='chat-empty';window.AFXPremium.emptyChat(empty,prompt);log.append(empty);}for(const x of items){if(!x.content.toLowerCase().includes(search.value.toLowerCase()))continue;const el=message(x.role,x.content,x.role==='user'?'You':x.model==='Aethi local AI'?'Aethi · Local AI':'AethexFlow');const pin=document.createElement('button');pin.type='button';pin.textContent=x.pinned?'Unpin':'Pin';pin.onclick=()=>{x.pinned=!x.pinned;saveChat(items,historyKey,historyThread);draw();};el.append(document.createElement('br'),pin);if(x.role==='assistant'){window.AFXChatFormat?.render(el,x.content);const copy=document.createElement('button');copy.type='button';copy.textContent='Copy';copy.onclick=async()=>{try{await navigator.clipboard.writeText(x.content);copy.textContent='Copied';}catch{copy.textContent='Copy unavailable';}};el.append(copy);const save=document.createElement('button');save.type='button';save.textContent='Save as file';save.onclick=()=>window.AFX.openFiles(x.content);el.append(save);const speak=document.createElement('button');speak.type='button';speak.textContent='Read aloud';speak.onclick=()=>{if(!('speechSynthesis' in window)){status.textContent='Speech synthesis unavailable';return;}speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(x.content));};el.append(speak);const stopVoice=document.createElement('button');stopVoice.type='button';stopVoice.textContent='Stop audio';stopVoice.onclick=()=>window.speechSynthesis?.cancel();el.append(stopVoice);packetUI?.attachReply(el,x.content);}}log.scrollTop=log.scrollHeight;window.AFXCreator?.history(items,{search,retention,clear:()=>container.querySelector('#chatClear').click(),export:()=>container.querySelector('#chatExport').click(),jump:i=>{search.value='';draw();const node=log.querySelectorAll('.message')[i];node?.scrollIntoView({block:'nearest'});},pin:i=>{items[i].pinned=!items[i].pinned;saveChat(items,historyKey,historyThread);draw();}});};window.AFXPremium.enhanceChat(container,navigatePage);draw();let searchFrame=0;search.oninput=()=>{cancelAnimationFrame(searchFrame);searchFrame=requestAnimationFrame(()=>{if(form.isConnected)draw();});};
+        const draw=()=>{items=recentChat(items);log.replaceChildren();if(!items.length){const empty=document.createElement('div');empty.className='chat-empty';window.AFXPremium.emptyChat(empty,prompt);log.append(empty);}for(const x of items){if(!x.content.toLowerCase().includes(search.value.toLowerCase()))continue;const el=message(x.role,x.content,x.role==='user'?'You':x.model==='Aethi local AI'?'Aethi · Local AI':'AethexFlow');const pin=document.createElement('button');pin.type='button';pin.textContent=x.pinned?'Unpin':'Pin';pin.onclick=()=>{x.pinned=!x.pinned;saveChat(items,historyKey,historyThread);draw();};el.append(document.createElement('br'),pin);if(x.role==='assistant'){window.AFXChatFormat?.render(el,x.content);const copy=document.createElement('button');copy.type='button';copy.textContent='Copy';copy.onclick=async()=>{try{await navigator.clipboard.writeText(x.content);copy.textContent='Copied';}catch{copy.textContent='Copy unavailable';}};el.append(copy);const save=document.createElement('button');save.type='button';save.textContent='Save as file';save.onclick=()=>window.AFX.openFiles(x.content);el.append(save);const voiceActions=document.createElement('div');voiceActions.className='afx-glass-actions';window.AFXLocalVoice?.controls(voiceActions,()=>x.content,value=>status.textContent=value);el.append(voiceActions);packetUI?.attachReply(el,x.content);}}log.scrollTop=log.scrollHeight;window.AFXCreator?.history(items,{search,retention,clear:()=>container.querySelector('#chatClear').click(),export:()=>container.querySelector('#chatExport').click(),jump:i=>{search.value='';draw();const node=log.querySelectorAll('.message')[i];node?.scrollIntoView({block:'nearest'});},pin:i=>{items[i].pinned=!items[i].pinned;saveChat(items,historyKey,historyThread);draw();}});};window.AFXPremium.enhanceChat(container,navigatePage);draw();let searchFrame=0;search.oninput=()=>{cancelAnimationFrame(searchFrame);searchFrame=requestAnimationFrame(()=>{if(form.isConnected)draw();});};
         container.querySelector('#chatRetryArchive').onclick=async()=>{if(chatAbort)return;const synced=await saveChat(items,historyKey,historyThread);if(synced===false||!form.isConnected||chatAbort)return;try{items=await loadChat(historyKey,historyThread);draw();await refreshThreads();}catch(e){archiveStatus(historyKey,e.message,historyThread);}};
         container.querySelector('#chatStop').onclick=()=>{chatAbort?.abort();status.textContent='Stopped waiting. A dispatched device task may still run; check its ID in Devices / tasks.';};
         container.querySelector('#chatClear').onclick=async()=>{if(!confirm('Clear this conversation from Cloudflare and this browser?'))return;chatAbort?.abort();const store=storeFor(historyKey,historyThread);try{busy(true);await store.queue;await archiveRequest(historyKey,{action:'clear'},null,historyThread);await AFArchive.erase(historyKey,historyThread);store.items=[];store.saved.clear();items=[];draw();archiveStatus(historyKey,'Cloud conversation cleared');}catch(e){archiveStatus(historyKey,'Clear failed: '+e.message);}finally{busy(false);}};
@@ -433,6 +436,8 @@
         const container = document.getElementById('workspaceContainer');
         const block = pages().find((b) => b.id === state.activeBlockId);
         document.documentElement.dataset.activeBlock=block?.id||"";
+        $("afxPageTitle").textContent=block?.id==="home"?"Overview":(presentationConfig?.labels?.[block?.id]||block?.uiSchema?.tabLabel||block?.name||"Workspace");
+        window.AFXLocalVoice?.stop();
         if (!block) {
           container.innerHTML = '<div class="card">No active blocks enabled for this workspace.</div>';
           return;
@@ -444,7 +449,7 @@
         window.AFXStudio?.cleanup();
         window.AFXStudio?.previewReset(block.id);
         if(block.id === "chat") {renderChat(container);return;}
-        const studioContext={account,accountRequest,authHeaders,publicDisabled:state.publicBlocks!==true,blocks:state.blocks,navigate:navigatePage};
+        const studioContext={account,accountRequest,authHeaders,publicDisabled:state.publicBlocks!==true,blocks:state.blocks,navigate:navigatePage,schemaReady:!!state.schemaReady};
         if(window.AFXUnified?.mount(container,block.id,studioContext))return;
         if(window.AFXPages?.mount(container,block.id,studioContext))return;
         if(window.AFXCreator?.mount(container,block.id,studioContext))return;
