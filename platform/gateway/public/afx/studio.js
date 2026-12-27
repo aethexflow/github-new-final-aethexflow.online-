@@ -63,5 +63,5 @@ function media(host){if(window.AFXCreator?.dubbing)return window.AFXCreator.dubb
 }
 const registry={'automation':automation,'video-plan':video,'video-dub':voice,'aethi-hub':hub};
 window.AFXStudio={previewReset,togglePreview,cleanup(){dispose();dispose=()=>{};previewDispose();previewDispose=()=>{};rail()?.replaceChildren();},mount(host,id,ctx){const fn=registry[id];if(!fn)return false;host.replaceChildren();const root=el('div','st-workspace');host.append(root);dispose=fn(root,ctx)||(()=>{});return true;}};
-document.addEventListener('DOMContentLoaded',()=>{document.getElementById('stPreviewClose').onclick=()=>togglePreview(false);document.getElementById('stPreviewFiles').onclick=()=>window.AFX.openFiles();document.getElementById('stPreviewToggle')?.setAttribute('aria-expanded',String(matchMedia('(min-width:1101px)').matches));});
+document.addEventListener('DOMContentLoaded',()=>{document.getElementById('stPreviewClose').onclick=()=>togglePreview(false);document.getElementById('stPreviewFiles').onclick=()=>window.AFX.openFiles();document.getElementById('stPreviewToggle')?.setAttribute('aria-expanded',String(matchMedia('(min-width:1101px)').matches&&!document.documentElement.classList.contains('st-preview-hidden')));});
 })();

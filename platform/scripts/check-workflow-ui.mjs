@@ -18,4 +18,21 @@ try{
  const page=join(dir,'test.html');writeFileSync(page,html);
  const r=spawnSync(process.env.AETHI_TEST_CHROMIUM||'chromium',['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-first-run','--user-data-dir='+join(dir,'profile'),'--virtual-time-budget=5000','--dump-dom','file://'+page],{encoding:'utf8',timeout:20000,maxBuffer:4*1024*1024});
  assert.equal(r.status,0,r.stderr);assert.match(r.stdout,/<p id="verdict">PASS<\/p>/);console.log('PASS: actual Chromium renders workflow plan, clicks approval, updates completed step and preview from a fixture response.');
+
+ const cssFiles=['workspace.css','studio.css','unified.css','premium.css','workspace-polish.css','milky-glass.css'];
+ const styles=cssFiles.map(name=>readFileSync(new URL('../gateway/public/afx/'+name,import.meta.url),'utf8')).join('\n');
+ const homeCode=readFileSync(new URL('../gateway/public/afx/premium.js',import.meta.url),'utf8');
+ const actualIndex=readFileSync(new URL('../gateway/public/index.html',import.meta.url),'utf8');
+ assert.match(actualIndex,/<html[^>]*data-afx-skin="milky-glass"[^>]*class="st-preview-hidden"/);
+ const visualPage=join(dir,'glass.html');
+ writeFileSync(visualPage,'<!doctype html><html data-afx-skin="milky-glass" data-theme="dark" data-active-block="home" class="st-preview-hidden"><head><meta charset="utf-8"><style>'+styles+'</style></head><body><div class="shell"><aside class="sidebar"></aside><main class="main"><div id="hubStatus">Aethi: Sign in to manage devices</div><div id="test-home"></div></main><aside class="st-preview-rail">Preview</aside></div><p id="verdict">PENDING</p><script>'+homeCode+'</script><script>'+
+  "window.AFXModuleRegistry=[{id:'home',name:'Overview'},{id:'chat',name:'Chat'},{id:'aethi-hub',name:'Aethi'}];window.AFX={presentation:()=>({}),openFiles(){}};document.documentElement.style.setProperty('--accent','#e40044');"+
+  "AFXPremium.mountHome(document.getElementById('test-home'),{account:null,blocks:[],schemaReady:true,navigate(){}});"+
+  "const root=document.documentElement,heading=document.querySelector('.afx-hero2 h1'),field=document.querySelector('.afx-ask input'),submit=document.querySelector('.afx-ask button'),rail=document.querySelector('.st-preview-rail');"+
+  "const inputOK=field&&submit&&field.getBoundingClientRect().height>=36&&submit.getBoundingClientRect().height>=36;"+
+  "const dark=getComputedStyle(root).getPropertyValue('--accent').trim()==='#8bd8ff'&&getComputedStyle(heading).color==='rgb(241, 247, 255)'&&getComputedStyle(rail).display==='none';"+
+  "root.dataset.theme='light';const light=getComputedStyle(root).getPropertyValue('--accent').trim()==='#1769aa'&&getComputedStyle(heading).color==='rgb(20, 40, 65)';"+
+  "document.getElementById('verdict').textContent=dark&&light&&inputOK?'PASS':'FAIL '+JSON.stringify({dark,light,inputOK,heading:getComputedStyle(heading).color,accent:getComputedStyle(root).getPropertyValue('--accent')});</script></body></html>");
+ const visual=spawnSync(process.env.AETHI_TEST_CHROMIUM||'chromium',['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-first-run','--window-size=1440,900','--user-data-dir='+join(dir,'glass-profile'),'--virtual-time-budget=3000','--dump-dom','file://'+visualPage],{encoding:'utf8',timeout:20000,maxBuffer:4*1024*1024});
+ assert.equal(visual.status,0,visual.stderr);assert.match(visual.stdout,/<p id="verdict">PASS<\/p>/);console.log('PASS: Chromium renders Milky Glass in dark and light, rejects legacy accent override, displays working composer controls, and hides the Overview preview.');
 }finally{rmSync(dir,{recursive:true,force:true});}

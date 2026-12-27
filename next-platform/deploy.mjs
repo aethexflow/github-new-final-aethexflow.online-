@@ -115,7 +115,7 @@ async function smoke(origin,route,validate,label){
  throw Error('Deployment commands completed, but live verification failed: '+label);
 }
 await smoke(origins.frontend,'/?ui='+encodeURIComponent(uiRelease),async r=>r.ok&&r.headers.get('x-afx-ui-release')===uiRelease&&(await r.text()).includes('name="afx-ui-release" content="'+uiRelease+'"'),'current Milky Glass UI');
-await smoke(origins.frontend,'/afx/milky-glass.css?v=2',async r=>r.ok&&(r.headers.get('content-type')||'').includes('text/css')&&(await r.text()).includes('--glass-bg:'),'Milky Glass stylesheet');
+await smoke(origins.frontend,'/afx/milky-glass.css?v=3',async r=>r.ok&&(r.headers.get('content-type')||'').includes('text/css')&&(await r.text()).includes('--glass-bg:'),'Milky Glass stylesheet');
 await smoke(origins.frontend,'/api/v1/health',async r=>r.ok&&(await r.json()).ok===true,'public DB health');
 await smoke(origins.frontend,'/owner-panel/',r=>r.status===404,'public owner route blocked');
 await smoke(origins.admin,'/owner-panel/',r=>r.status===303&&new URL(r.headers.get('location')||'/',origins.admin).href===origins.admin+'/owner-auth/login','owner password gate');

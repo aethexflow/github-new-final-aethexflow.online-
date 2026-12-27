@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-afx-skin="milky-glass" class="st-preview-hidden">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AethexFlow — AI & practical tools for your work</title>
   <link rel="canonical" href="/">
   <meta name="theme-color" content="#0c1930" />
-  <meta name="afx-ui-release" content="milky-glass-20261227-r2" />
-  <script>try{const t=localStorage.getItem('afx.ui.theme');document.documentElement.dataset.theme=t==='light'?'light':'dark';}catch(e){}</script>
+  <meta name="afx-ui-release" content="milky-glass-20261227-r3" />
+  <script>try{const t=localStorage.getItem('afx.ui.glass.theme');document.documentElement.dataset.theme=t==='light'?'light':'dark';}catch(e){}</script>
   <link rel="stylesheet" href="/afx/workspace.css?v=unified16">
   <link rel="stylesheet" href="/afx/studio.css?v=unified16">
   <link rel="stylesheet" href="/afx/unified.css?v=2">
   <link rel="stylesheet" href="/afx/premium.css?v=agent26">
 <script src="/afx/archive.js"></script><link rel="stylesheet" href="/afx/archive.css">
   <link rel="stylesheet" href="/afx/workspace-polish.css?v=271aaa">
-  <link rel="stylesheet" href="/afx/milky-glass.css?v=2">
+  <link rel="stylesheet" href="/afx/milky-glass.css?v=3">
 </head>
 <body>
   <div class="shell">
@@ -82,10 +82,10 @@
     <div id="accountRecoveryPanel" hidden><p>Save this recovery code privately. It will not be shown again after closing this window.</p><input id="accountRecoverySecret" type="password" readonly autocomplete="off" spellcheck="false" aria-label="New recovery code"><div class="afx-account-links"><button type="button" id="accountReveal">Show code</button><button type="button" id="accountCopyRecovery">Copy code</button></div><p class="afx-account-muted">Do not share or screenshot your recovery code.</p><button class="btn afx-account-primary" id="accountRecoveryDone" type="button">Done</button></div>
     <p id="accountSecurityStatus" role="status" class="afx-account-status"></p>
   </dialog>
-  <script src="/afx/workspace.js?v=glass-refresh2"></script>
+  <script src="/afx/workspace.js?v=glass3"></script>
   <script src="/afx/glass-voice.js?v=1"></script>
   <link rel="stylesheet" href="/afx/workflows.css?v=3"><script src="/afx/workflows.js?v=video1"></script>
-  <script src="/afx/studio.js?v=glass2"></script>
+  <script src="/afx/studio.js?v=glass3"></script>
   <link rel="stylesheet" href="/afx/video-editor.css?v=1"><script src="/afx/video-editor.js?v=1"></script>
   <script src="/afx/creator.js?v=video1"></script>
   <script src="/afx/youtube.js?v=23"></script>
@@ -97,7 +97,7 @@
   <script src="/afx/chat-documents.js?v=271aaa"></script>
   <script src="/afx/cloud-timeline.js?v=23"></script>
   <script src="/afx/voice-session.js?v=23"></script>
-  <script src="/afx/premium.js?v=glass2"></script>
+  <script src="/afx/premium.js?v=glass3"></script>
   <script src="/afx/unified.js?v=glass1"></script>
   <script>
     (function () {
@@ -178,7 +178,7 @@
       }
 
       function applyTheme(theme, accent) {
-        const selected=theme==='dark'?'dark':'light';document.documentElement.setAttribute('data-theme',selected);try{localStorage.setItem('afx.ui.theme',selected);}catch{}
+        const selected=theme==='dark'?'dark':'light';document.documentElement.setAttribute('data-theme',selected);try{localStorage.setItem('afx.ui.glass.theme',selected);localStorage.setItem('afx.ui.theme',selected);}catch{}
         const color=accent||(theme==='dark'?presentationConfig?.darkAccent:presentationConfig?.accent);
         if(color&&/^#[a-f0-9]{6}$/i.test(color))document.documentElement.style.setProperty('--accent',color);else document.documentElement.style.removeProperty('--accent');
       }
@@ -229,7 +229,7 @@
 
         document.getElementById('userIdLabel').textContent = 'Workspace: ' + (state.user?.userId || 'anon');
         document.getElementById('envLabel').textContent =
-          (state.user?.environment || 'hybrid') + ' • ' + (state.user?.theme === 'dark' ? 'Dark' : 'Light');
+          (state.user?.environment || 'hybrid') + ' • ' + (document.documentElement.dataset.theme === 'dark' ? 'Dark' : 'Light');
 
         const routeId = location.pathname.replace(/^\//, '').trim();
         if (routeId && pages().some((b) => b.id === routeId)) {
@@ -449,6 +449,7 @@
         window.AFXCreator?.cleanup();
         window.AFXStudio?.cleanup();
         window.AFXStudio?.previewReset(block.id);
+        window.AFXStudio?.togglePreview(block.id!=='home'&&matchMedia('(min-width:1101px)').matches);
         if(block.id === "chat") {renderChat(container);return;}
         const studioContext={account,accountRequest,authHeaders,publicDisabled:state.publicBlocks!==true,blocks:state.blocks,navigate:navigatePage,schemaReady:!!state.schemaReady};
         if(window.AFXUnified?.mount(container,block.id,studioContext))return;
