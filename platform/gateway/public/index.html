@@ -6,7 +6,7 @@
   <title>AethexFlow — AI & practical tools for your work</title>
   <link rel="canonical" href="/">
   <meta name="theme-color" content="#0c1930" />
-  <meta name="afx-ui-release" content="milky-glass-20261227-r3" />
+  <meta name="afx-ui-release" content="milky-glass-20261227-r4" />
   <script>try{const t=localStorage.getItem('afx.ui.glass.theme');document.documentElement.dataset.theme=t==='light'?'light':'dark';}catch(e){}</script>
   <link rel="stylesheet" href="/afx/workspace.css?v=unified16">
   <link rel="stylesheet" href="/afx/studio.css?v=unified16">
@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/afx/premium.css?v=agent26">
 <script src="/afx/archive.js"></script><link rel="stylesheet" href="/afx/archive.css">
   <link rel="stylesheet" href="/afx/workspace-polish.css?v=271aaa">
-  <link rel="stylesheet" href="/afx/milky-glass.css?v=3">
+  <link rel="stylesheet" href="/afx/milky-glass.css?v=4">
 </head>
 <body>
   <div class="shell">
@@ -82,7 +82,7 @@
     <div id="accountRecoveryPanel" hidden><p>Save this recovery code privately. It will not be shown again after closing this window.</p><input id="accountRecoverySecret" type="password" readonly autocomplete="off" spellcheck="false" aria-label="New recovery code"><div class="afx-account-links"><button type="button" id="accountReveal">Show code</button><button type="button" id="accountCopyRecovery">Copy code</button></div><p class="afx-account-muted">Do not share or screenshot your recovery code.</p><button class="btn afx-account-primary" id="accountRecoveryDone" type="button">Done</button></div>
     <p id="accountSecurityStatus" role="status" class="afx-account-status"></p>
   </dialog>
-  <script src="/afx/workspace.js?v=glass3"></script>
+  <script src="/afx/workspace.js?v=glass4"></script>
   <script src="/afx/glass-voice.js?v=1"></script>
   <link rel="stylesheet" href="/afx/workflows.css?v=3"><script src="/afx/workflows.js?v=video1"></script>
   <script src="/afx/studio.js?v=glass3"></script>
@@ -97,7 +97,7 @@
   <script src="/afx/chat-documents.js?v=271aaa"></script>
   <script src="/afx/cloud-timeline.js?v=23"></script>
   <script src="/afx/voice-session.js?v=23"></script>
-  <script src="/afx/premium.js?v=glass3"></script>
+  <script src="/afx/premium.js?v=glass4"></script>
   <script src="/afx/unified.js?v=glass1"></script>
   <script>
     (function () {
@@ -243,20 +243,28 @@
       }
 
       function renderNav() {
-        const nav = document.getElementById('blockNav');
-        nav.innerHTML = '';
-        pages().forEach((b) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'nav-btn' + (b.id === state.activeBlockId ? ' active' : '');
-          if(b.id === state.activeBlockId) btn.setAttribute("aria-current","page");btn.dataset.blockId=b.id;btn.dataset.baseLabel=presentationConfig?.labels?.[b.id]||b.uiSchema?.tabLabel||b.name;
-          btn.innerHTML =
-            '<span>' + escapeHtml(presentationConfig?.labels?.[b.id] || b.uiSchema?.tabLabel || b.name) + '</span>';
-          btn.onclick = () => {
-            navigatePage(b.id);
-          };
-          nav.appendChild(btn);
-        });
+        const nav=$('blockNav');nav.replaceChildren();
+        const entries=pages(),byId=new Map(entries.map(b=>[b.id,b])),used=new Set();
+        function route(id,host){
+          const b=byId.get(id);if(!b||used.has(id))return;used.add(id);
+          const btn=document.createElement('button');btn.type='button';btn.className='nav-btn'+(id===state.activeBlockId?' active':'');
+          if(id===state.activeBlockId)btn.setAttribute('aria-current','page');
+          btn.dataset.blockId=id;btn.dataset.baseLabel=presentationConfig?.labels?.[id]||b.uiSchema?.tabLabel||b.name;
+          const label=document.createElement('span');label.textContent=btn.dataset.baseLabel;btn.append(label);
+          btn.onclick=()=>navigatePage(id);host.append(btn);
+        }
+        route('home',nav);route('chat',nav);
+        const files=document.createElement('button');files.type='button';files.className='nav-btn afx-nav-files';files.textContent='File Studio';files.onclick=()=>window.AFX.openFiles();nav.append(files);
+        route('aethi-hub',nav);route('tools',nav);route('software',nav);
+        function group(title,ids){
+          const available=ids.filter(id=>byId.has(id)&&!used.has(id));if(!available.length)return;
+          const details=document.createElement('details');details.className='afx-nav-group';details.open=available.includes(state.activeBlockId);
+          const summary=document.createElement('summary');summary.textContent=title;const list=document.createElement('div');list.className='afx-nav-group-items';
+          available.forEach(id=>route(id,list));details.append(summary,list);nav.append(details);
+        }
+        group('Media & voice',['video-plan','voice-cloud','video-dub','dubbing-player','cloud-media']);
+        group('Automation & analytics',['automation','bots','ai-tools','youtube-audit','pdf-audit']);
+        group('Other tools',entries.map(b=>b.id));
         window.AFX.decorateNav();
       }
 
@@ -449,7 +457,7 @@
         window.AFXCreator?.cleanup();
         window.AFXStudio?.cleanup();
         window.AFXStudio?.previewReset(block.id);
-        window.AFXStudio?.togglePreview(block.id!=='home'&&matchMedia('(min-width:1101px)').matches);
+        window.AFXStudio?.togglePreview(!['home','chat'].includes(block.id)&&matchMedia('(min-width:1101px)').matches);
         if(block.id === "chat") {renderChat(container);return;}
         const studioContext={account,accountRequest,authHeaders,publicDisabled:state.publicBlocks!==true,blocks:state.blocks,navigate:navigatePage,schemaReady:!!state.schemaReady};
         if(window.AFXUnified?.mount(container,block.id,studioContext))return;
