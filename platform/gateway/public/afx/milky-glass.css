@@ -51,3 +51,6 @@ html[data-theme=dark] .afx-glass-actions .afx-glass-primary{color:#09243a}
 
 .afx-glass-header-account{display:flex;align-items:center;gap:4px;margin-left:auto}.topbar .afx-glass-header-account #accountBtn{border-color:var(--glass-border)!important;background:var(--glass-panel)!important;color:var(--text)!important}
 @media(max-width:820px){.afx-glass-header-account{margin-left:0}}
+
+/* Integrated local utility panels */
+.afx-extra-utilities{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin-top:15px;align-items:start}.afx-extra-tool{display:grid;gap:10px;min-width:0;background:var(--glass-panel);border-color:var(--glass-border);border-radius:17px;padding:18px!important}.afx-extra-tool h3,.afx-extra-tool p,.afx-extra-tool .afx-glass-actions{margin:0}.afx-extra-tool textarea{min-width:0;width:100%;resize:vertical;padding:10px}.afx-extra-tool input,.afx-extra-tool select{max-width:100%;min-width:0}.afx-extra-tool label{display:block;font-size:13px;color:var(--muted)}.afx-extra-tool input[type=range]{display:block;width:100%}.afx-extra-canvas{display:block;width:100%;height:auto;max-width:100%;border-radius:10px;background:repeating-conic-gradient(#a7b9ce 0% 25%,#e3ebf4 0% 50%) 0 0/18px 18px;cursor:crosshair}.afx-extra-canvas[hidden]{display:none}
