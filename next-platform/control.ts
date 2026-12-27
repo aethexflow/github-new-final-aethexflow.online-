@@ -35,7 +35,7 @@ async function settings(env:any){
  return {...base,...(row?validateSettings(JSON.parse(row.settings_json)): {})};
 }
 function loginPage(error=''){
- return new Response('<!doctype html><html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>AethexFlow owner</title><style>body{font:16px system-ui;background:#11131a;color:#fff;display:grid;place-items:center;height:95vh}form{width:min(88vw,360px);padding:24px;background:#242734;border-radius:16px}input,button{box-sizing:border-box;width:100%;padding:12px;margin:8px 0;border-radius:8px}button{background:#bf234b;color:white;border:0}</style><form method=post action="/owner-auth/login"><h1>Owner sign in</h1><label>Password<input type=password name=password required autocomplete=current-password></label><button>Sign in</button><p role=alert>'+error+'</p></form></html>',{status:error?401:200,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'none';style-src 'unsafe-inline';form-action 'self';frame-ancestors 'none'"}});
+ return new Response('<!doctype html><html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>AethexFlow owner</title><style>*{box-sizing:border-box}body{font:16px system-ui;background:radial-gradient(ellipse at 20% 25%,#1b4163 0,transparent 55%),radial-gradient(ellipse at 88% 75%,#233050 0,transparent 45%),#080f20;color:#f2f7ff;display:grid;place-items:center;min-height:95vh;margin:0;padding:24px}form{width:min(100%,420px);padding:32px;background:#162844c9;border:1px solid #88a9d34d;border-radius:26px;box-shadow:0 25px 80px #04091080;backdrop-filter:blur(24px)}h1{margin:8px 0 22px;font-size:30px;letter-spacing:-.04em}input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border-radius:12px;font:inherit}input{background:#08142688;border:1px solid #87add355;color:white}button{background:#8bd8ff;color:#0c2943;border:0;font-weight:750;cursor:pointer}small{color:#8bd8ff}p[role=alert]{color:#f9b8b8}</style><form method=post action="/owner-auth/login"><small>AethexFlow · Owner workspace</small><h1>Assalam o Alaikum</h1><label>Password<input type=password name=password required autocomplete=current-password></label><button>Sign in</button><p role=alert>'+error+'</p></form></html>',{status:error?401:200,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'none';style-src 'unsafe-inline';form-action 'self';frame-ancestors 'none'"}});
 }
 async function ownerLogin(r:Request,e:any){
  if(r.method==='GET')return loginPage();
@@ -53,7 +53,7 @@ async function ownerLogin(r:Request,e:any){
  e.DB.prepare('INSERT OR IGNORE INTO accounts(user_id,username,password_hash,salt,recovery_hash,created_at) VALUES(?,?,?,?,?,?)').bind(OWNER_UID,'afx-owner-reserved',rand(),rand(),rand(),now),
  e.DB.prepare('INSERT INTO account_sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)').bind(await hash(token),OWNER_UID,now+86400000,now)
  ]);
- return new Response(null,{status:303,headers:{location:'/owner-panel/','set-cookie':'__Host-afx_session='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=86400','cache-control':'no-store'}});
+ return new Response(null,{status:303,headers:{location:'/owner-workspace/','set-cookie':'__Host-afx_session='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=86400','cache-control':'no-store'}});
 }
 const bind=(block:any,env:any)=>({fetch:(input:any,init:any)=>block.fetch(new Request(input,init),env)});
 const protectedDownload=(p:string)=>p.startsWith('/downloads/')||p==='/api/bridge/download'||p.startsWith('/api/aethi/releases/artifacts/')||/^\/api\/catalog\/[^/]+\/download$/.test(p)||/^\/api\/software\/[^/]+\/download$/.test(p);
@@ -61,7 +61,7 @@ export default {
  async fetch(r:Request,base:any){
   try{
    const u=new URL(r.url);if(/%(?:2f|5c|2e|25)/i.test(u.pathname))return json({ok:false,error:'Invalid path'},400);const p=decodeURIComponent(u.pathname).replace(/^\/api\/v1\//,'/api/'),isOwner=base.ROLE==='admin';
-   if(!isOwner&&(p.startsWith('/owner')||p.startsWith('/owner-panel')))return json({ok:false,error:'Not found'},404);
+   if(!isOwner&&(p.startsWith('/owner')||p.startsWith('/owner-panel')||p.startsWith('/owner-workspace')))return json({ok:false,error:'Not found'},404);
    if(isOwner&&p==='/owner-auth/login')return await ownerLogin(r,base);
    if(p==='/desk/chat'||p==='/commands')return Response.redirect(u.origin+'/chat',302);
    if(p.startsWith('/api/desk/')||p.startsWith('/api/admin/')||p.startsWith('/api/team/')||p.startsWith('/api/private/')||p.startsWith('/api/staff/'))return json({ok:false,error:'Use the current workspace API'},404);
@@ -79,13 +79,32 @@ export default {
    const signed=r.headers.has('X-Aethi-Device');
    const enrollment=p==='/api/aethi/enroll'&&r.method==='POST';
    const browser= cookieToken(r)?await accountIdentity(r,e):null;
-   if(isOwner&&!browser&&!enrollment&&!signed){
+   // The presence of a device header is not authentication. Verify signature, scope, expiry and nonce.
+   const device=!browser&&signed?await accountIdentity(r,e):null;
+   if(isOwner&&!browser&&!enrollment&&!device){
     if(p.startsWith('/api/')||p.startsWith('/owner/'))return json({ok:false,error:'Owner sign in required'},401);
     return Response.redirect(u.origin+'/owner-auth/login',303);
    }
    // Device requests cannot access the owner panel or owner-only APIs.
-   if(isOwner&&(p.startsWith('/owner/')||p.startsWith('/owner-panel')||!p.startsWith('/api/')&&p!=='/mcp')&&!browser)return json({ok:false,error:'Owner browser session required'},403);
+   if(isOwner&&(p.startsWith('/owner/')||p.startsWith('/owner-panel')||p.startsWith('/owner-workspace')||!p.startsWith('/api/')&&p!=='/mcp')&&!browser)return json({ok:false,error:'Owner browser session required'},403);
    if(isOwner&&['/api/account/signup','/api/account/login','/api/account/recover','/api/account/delete','/api/account/recovery-rotate'].includes(p))return json({ok:false,error:'Use owner password login'},403);
+   if(isOwner&&p==='/owner-auth/logout'){
+    if(!browser||r.method!=='POST'||r.headers.get('Origin')!==u.origin)return json({ok:false,error:'Forbidden'},403);
+    await e.DB.prepare('DELETE FROM account_sessions WHERE token_hash=? AND user_id=?').bind(await hash(cookieToken(r)),OWNER_UID).run();
+    return new Response(null,{status:303,headers:{location:'/owner-auth/login','set-cookie':'__Host-afx_session=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0','cache-control':'no-store'}});
+   }
+   if(isOwner&&p==='/'&&browser&&['GET','HEAD'].includes(r.method))return Response.redirect(u.origin+'/owner-workspace/',303);
+   if(isOwner&&(p==='/owner-workspace'||p.startsWith('/owner-workspace/'))){
+    if(!browser)return json({ok:false,error:'Owner browser session required'},403);
+    if(!['GET','HEAD'].includes(r.method))return json({ok:false,error:'Method not allowed'},405);
+    if(p==='/owner-workspace')return Response.redirect(u.origin+'/owner-workspace/',303);
+    const allowed=new Map([['/owner-workspace/','/owner-workspace/index.html'],['/owner-workspace/index.html','/owner-workspace/index.html'],['/owner-workspace/workspace.css','/owner-workspace/workspace.css']]);
+    const assetPath=allowed.get(p);if(!assetPath)return json({ok:false,error:'Not found'},404);
+    const asset=await e.ASSETS.fetch(new Request(new URL(assetPath,u),{method:r.method}));
+    const type=asset.headers.get('content-type')||'';if(!asset.ok||!(assetPath.endsWith('.css')?type.includes('text/css'):type.includes('text/html')))return json({ok:false,error:'Owner workspace asset unavailable'},404);
+    const h=new Headers(asset.headers);h.set('cache-control','private, no-store');h.set('x-frame-options','DENY');h.set('x-content-type-options','nosniff');h.set('referrer-policy','no-referrer');h.set('x-robots-tag','noindex, nofollow');h.set('content-security-policy',"default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+    return new Response(r.method==='HEAD'?null:asset.body,{status:asset.status,headers:h});
+   }
    if(isOwner&&p==='/owner/settings'){
     if(r.method==='GET')return json({ok:true,settings:cfg});
     if(r.method!=='POST'||r.headers.get('Origin')!==u.origin)return json({ok:false,error:'Forbidden'},403);
@@ -140,12 +159,12 @@ export default {
    if(isOwner&&p.startsWith('/owner-panel')){const asset=await e.ASSETS.fetch(new Request(new URL('/owner-panel/index.html',u),r));const h=new Headers(asset.headers);h.set('cache-control','no-store');h.set('x-frame-options','DENY');return new Response(asset.body,{status:asset.status,headers:h});}
    if(p==='/api/health')return json({ok:!!await e.DB.prepare('SELECT 1 AS ok').first()});
    if(protectedDownload(p)){
-    const identity=browser||(signed?await accountIdentity(r,e):null);
+    const identity=browser||device;
     if(!identity)return json({ok:false,error:'Sign in and pair before downloading'},401);
     if(!isOwner&&cfg.AF_DOWNLOAD_REQUIRE_GRANT==='true'&&!await e.DB.prepare('SELECT user_id FROM afx_download_grants WHERE user_id=?').bind(identity.userId).first())return json({ok:false,error:'Owner download permission required'},403);
    }
    if(!isOwner&&p==='/api/account/signup'&&cfg.AF_SIGNUP_ENABLED!=='true')return json({ok:false,error:'Account registration is disabled by owner'},403);
-   if(!isOwner&&!browser&&!signed&&p.startsWith('/api/')&&!['/api/ui/schema','/api/models','/api/runtime/config','/api/account/me','/api/account/login','/api/account/signup','/api/account/recover','/api/aethi/enroll'].includes(p)&&!p.startsWith('/api/catalog')&&!p.startsWith('/api/software')&&!p.startsWith('/api/ui/')&&p!=='/api/aethi/releases/current')return json({ok:false,error:'Sign in required'},401);
+   if(!isOwner&&!browser&&!device&&p.startsWith('/api/')&&!['/api/ui/schema','/api/models','/api/runtime/config','/api/account/me','/api/account/login','/api/account/signup','/api/account/recover','/api/aethi/enroll'].includes(p)&&!p.startsWith('/api/catalog')&&!p.startsWith('/api/software')&&!p.startsWith('/api/ui/')&&p!=='/api/aethi/releases/current')return json({ok:false,error:'Sign in required'},401);
    // An owner session on the public hostname is never accepted, including through guest credentials.
    const response=await gateway.fetch(r,e);
    // Isolated public documents and the service worker must revalidate across releases.

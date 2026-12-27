@@ -9,3 +9,6 @@ This branch reuses `platform/gateway/public`, the existing signed desktop protoc
 6. Browser file packets support selected text and ZIP/package XML edits, preserving unedited entries and original filenames. Binary native format editing (e.g. scanned PDF/OCR or arbitrary media transformations) is not a generic text operation; the existing local tools are the correct route.
  
 Build/check are separate from deployment. Deploy checks live public database health, public owner-route isolation, and the owner password page before reporting success.
+
+## Private owner domain
+The owner-only Glass workspace is served at `/owner-workspace/` after the existing password login. Its files are included only in the admin Worker asset binding; the public Worker returns 404. Bind an owner domain using `NEXT_OWNER_DOMAIN` (for example `web.aethexflow.online`) or manually add it to `aethexflow-next-admin` in Cloudflare. If currently assigned to another service, release that mapping explicitly before binding; no existing host is taken over silently. `OWNER_PASSWORD` is an existing Worker secret, never a static HTML password. Owner API device access requires verified signed requests. Existing `/owner-panel/` remains the administrative settings page; `/home`, `/chat`, and the other registered routes remain the actual workspace implementations.

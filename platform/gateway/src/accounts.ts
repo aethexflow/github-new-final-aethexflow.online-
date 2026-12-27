@@ -37,7 +37,15 @@ function passwordHash(password:string,salt:string){return scryptSync(password,sa
 function passwordOK(password:string,stored:string,salt:string){try{const bytes=Buffer.from(stored,'hex');return bytes.length===32&&timingSafeEqual(passwordHash(password,salt),bytes);}catch{return false;}}
 const validPass=(p:any)=>typeof p==='string'&&p.length>=12&&p.length<=256;
 const validName=(n:any)=>typeof n==='string'&&/^[a-z0-9][a-z0-9_.-]{2,39}$/.test(n);
-export async function accountIdentity(r:Request,env:any):Promise<{userId:string,kind:'browser'|'device',deviceId?:string}|null>{
+type AccountIdentity={userId:string,kind:'browser'|'device',deviceId?:string};
+// Request-local memoization only: a signed request consumes its nonce exactly once,
+// even when both the isolated control Worker and the gateway authorize it.
+const identities=new WeakMap<Request,{environment:any,result:Promise<AccountIdentity|null>}>();
+export function accountIdentity(r:Request,env:any):Promise<AccountIdentity|null>{
+ const entry=identities.get(r);if(entry?.environment===env)return entry.result;
+ const result=verifyAccountIdentity(r,env);identities.set(r,{environment:env,result});return result;
+}
+async function verifyAccountIdentity(r:Request,env:any):Promise<AccountIdentity|null>{
   const token=cookieToken(r);
   if(token){
     if(!/^[a-f0-9]{64}$/.test(token)||(!['GET','HEAD'].includes(r.method)&&!origin(r)))return null;

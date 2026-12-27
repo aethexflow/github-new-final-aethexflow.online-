@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';import {createLocalRuntime} from '../platform/scripts/local-runtime.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {mkdtempSync,rmSync,readFileSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';import {createLocalRuntime} from '../platform/scripts/local-runtime.mjs';
 import worker,{validateSettings} from './control.ts';
 import {openFile,packet,applyEdits,exportFile,record,digest} from '../platform/gateway/public/afx/file-packets.mjs';
 import {pack,unzip} from '../platform/gateway/public/afx/files.js';
@@ -6,18 +6,29 @@ const temp=mkdtempSync(join(tmpdir(),'afx-control-'));
 const base=createLocalRuntime(temp);
 const files=new Map();const bucket={async put(k,input){const data=typeof input==='string'?new TextEncoder().encode(input):new Uint8Array(await new Response(input).arrayBuffer());files.set(k,data);},async get(k){const data=files.get(k);return data?{size:data.length,body:new Response(data).body,text:async()=>new TextDecoder().decode(data),arrayBuffer:async()=>data.buffer}:null;},async head(k){const d=files.get(k);return d?{size:d.length}:null;},async delete(k){files.delete(k);}};
 const e={...base.env,ASSETS_BUCKET:bucket,OWNER_PASSWORD:'test-owner-secret',ADMIN_API_KEY:'a'.repeat(40),AF_RATE_SECRET:'b'.repeat(40),WORKERS_AI:{run:async()=>({response:'verified test reply'})}};
-const admin={...e,ROLE:'admin'},front={...e,ROLE:'frontend'};
+const ownerAssets={fetch:async req=>{const p=new URL(req.url).pathname;if(p==='/owner-workspace/index.html'||p==='/owner-workspace/workspace.css'){const file=readFileSync(new URL('../platform/owner-admin/public'+p,import.meta.url));return new Response(req.method==='HEAD'?null:file,{headers:{'content-type':p.endsWith('.css')?'text/css':'text/html'}});}return e.ASSETS.fetch(req);}};
+const admin={...e,ROLE:'admin',ASSETS:ownerAssets},front={...e,ROLE:'frontend'};
 const request=(role,path,method='GET',body,cookie,extra={})=>{const origin='https://'+role+'.example.test';return new Request(origin+path,{method,headers:{'CF-Connecting-IP':'192.0.2.1',...(method!=='GET'?{Origin:origin}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{}),...(cookie?{Cookie:cookie}:{}),...extra},...(body!==undefined?{body:JSON.stringify(body)}:{})});};
 const call=(role,path,method,body,cookie,extra)=>worker.fetch(request(role,path,method,body,cookie,extra),role==='admin'?admin:front);
 let ownerCookie,userCookie;
 test('owner login password, owner-only assets, separate user scopes and D1 policy',async()=>{
  assert.equal((await call('admin','/owner-panel/')).status,303);
+ assert.equal((await call('admin','/owner-workspace/')).status,303);
+ assert.equal((await call('admin','/owner-workspace/workspace.css')).status,303);
+ assert.equal((await call('frontend','/owner-workspace/')).status,404);
+ assert.equal((await call('frontend','/owner-workspace/workspace.css')).status,404);
+ assert.equal((await call('admin','/api/models','GET',undefined,undefined,{'X-Aethi-Device':'unsourced'})).status,401);
+ assert.equal((await call('admin','/api/runtime/config','GET',undefined,undefined,{'X-Aethi-Device':'unsourced'})).status,401);
  assert.equal((await call('frontend','/owner/settings')).status,404);
  assert.equal((await call('frontend','/api/v1/chat','POST',{prompt:'x'})).status,401);
  assert.equal((await call('frontend','/api/bridge/download')).status,401);
  const form=new URLSearchParams({password:'test-owner-secret'});
  const resp=await worker.fetch(new Request('https://admin.example.test/owner-auth/login',{method:'POST',headers:{Origin:'https://admin.example.test','CF-Connecting-IP':'192.0.2.1'},body:form}),admin);
- assert.equal(resp.status,303);ownerCookie=resp.headers.get('set-cookie').split(';')[0];
+ assert.equal(resp.status,303);assert.equal(resp.headers.get('location'),'/owner-workspace/');ownerCookie=resp.headers.get('set-cookie').split(';')[0];
+ const ownerHome=await call('admin','/','GET',undefined,ownerCookie);assert.equal(ownerHome.status,303);assert.equal(new URL(ownerHome.headers.get('location')).pathname,'/owner-workspace/');
+ assert.equal((await call('admin','/owner-workspace/not-allowed.js','GET',undefined,ownerCookie)).status,404);
+ const ownerPage=await call('admin','/owner-workspace/','GET',undefined,ownerCookie);assert.equal(ownerPage.status,200);assert.match(ownerPage.headers.get('cache-control'),/no-store/);assert.match(await ownerPage.text(),/Assalam o Alaikum/);
+ const ownerCss=await call('admin','/owner-workspace/workspace.css','GET',undefined,ownerCookie);assert.equal(ownerCss.status,200);assert.match(ownerCss.headers.get('content-type'),/text\/css/);
  const cfg=await call('admin','/owner/settings','GET',undefined,ownerCookie);assert.equal(cfg.status,200);
  assert.equal((await cfg.json()).settings.AF_AI_MAX_OUTPUT_TOKENS,'0');
  const cross=await call('frontend','/api/account/me','GET',undefined,ownerCookie);assert.equal((await cross.json()).account,null);
@@ -27,6 +38,7 @@ test('owner login password, owner-only assets, separate user scopes and D1 polic
  assert.throws(()=>validateSettings({OWNER_PASSWORD:'no'}));
  const signup=await call('frontend','/api/account/signup','POST',{username:'testuser',password:'test-password-123'});assert.equal(signup.status,201);userCookie=signup.headers.get('set-cookie').split(';')[0];
  assert.equal((await call('admin','/owner/settings','GET',undefined,userCookie)).status,401);
+ assert.equal((await call('admin','/owner-workspace/','GET',undefined,userCookie)).status,303);
  const accounts=await (await call('admin','/owner/download-permissions','GET',undefined,ownerCookie)).json();assert.equal(accounts.accounts.length,1);assert.equal((await call('frontend','/api/bridge/download','GET',undefined,userCookie)).status,403);
  assert.equal((await call('admin','/owner/download-permissions','POST',{userId:accounts.accounts[0].user_id,allowed:true},ownerCookie)).status,200);
  assert.equal((await call('frontend','/api/bridge/download','GET',undefined,userCookie)).status,503); // permission granted; no fixture artifact published
@@ -58,6 +70,7 @@ test('owner login password, owner-only assets, separate user scopes and D1 polic
  const asset=await call('frontend',m.assets[0].path,'GET',undefined,userCookie);assert.equal(asset.status,200);assert.equal(await digest(new Uint8Array(await asset.arrayBuffer())),sha);
  assert.equal((await call('frontend',m.assets[0].path)).status,401);
  assert.equal((await call('admin','/owner/releases/publish','POST',release,ownerCookie)).status,409);
+ const exit=await worker.fetch(new Request('https://admin.example.test/owner-auth/logout',{method:'POST',headers:{Origin:'https://admin.example.test',Cookie:ownerCookie}}),admin);assert.equal(exit.status,303);assert.match(exit.headers.get('set-cookie'),/Max-Age=0/);assert.equal((await call('admin','/owner-workspace/','GET',undefined,ownerCookie)).status,303);
 });
 test('ZIP packet roundtrip preserves bytes and detects conflicting edits',async()=>{
  const original=new Map([['source.py',record(new Blob(['print(1)']))],['asset.bin',record(new Blob([Uint8Array.of(0,1,255)]))]]);

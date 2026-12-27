@@ -36,6 +36,8 @@ await cp(publicDir,path.join(gen,'frontend-public'),{recursive:true});
 await cp(publicDir,path.join(gen,'admin-public'),{recursive:true});
 await mkdir(path.join(gen,'admin-public/owner-panel'),{recursive:true});
 await cp(path.join(root,'platform/owner-admin/public/index.html'),path.join(gen,'admin-public/owner-panel/index.html'));
+// Owner template assets never enter frontend-public.
+await cp(path.join(root,'platform/owner-admin/public/owner-workspace'),path.join(gen,'admin-public/owner-workspace'),{recursive:true});
 const ownerHTML=path.join(gen,'admin-public/index.html');
 await writeFile(ownerHTML,(await readFile(ownerHTML,'utf8')).replace('<head>','<head><meta name="afx-owner" content="1"><meta name="robots" content="noindex,nofollow">').replace('<body>','<body><a href="/owner-panel/" style="position:fixed;right:12px;bottom:12px;z-index:99999;background:#b21d40;color:white;padding:10px;border-radius:8px">Owner settings</a>'));
 await writeFile(path.join(gen,'admin-public/robots.txt'),'User-agent: *\nDisallow: /\n');
@@ -58,6 +60,19 @@ if(mediaDeploy){
 }
 
 if(check){const roles=process.argv.includes('--media-only')?(mediaDeploy?['media']:[]):[...(mediaDeploy?['media']:[]),'frontend','admin'];if(!roles.length)throw Error('Enable NEXT_DEPLOY_MEDIA for media verification');for(const role of roles)run('deploy','--dry-run','--outdir',path.join(gen,role+'-bundle'),'--config',cfg(role));process.exit(0);}
+// Read-only: an exposed R2 origin would bypass Worker download permissions.
+// Never change a bucket domain automatically. Report missing read permission honestly.
+async function verifyR2Privacy(){
+ if(!env.CLOUDFLARE_ACCOUNT_ID||!env.CLOUDFLARE_API_TOKEN){console.warn('R2 direct-access privacy not verified: account ID or API token unavailable');return false;}
+ const root='https://api.cloudflare.com/client/v4/accounts/'+encodeURIComponent(env.CLOUDFLARE_ACCOUNT_ID)+'/r2/buckets/'+encodeURIComponent(env.NEXT_R2_BUCKET)+'/domains';
+ const get=async path=>{const res=await fetch(root+path,{headers:{Authorization:'Bearer '+env.CLOUDFLARE_API_TOKEN},signal:AbortSignal.timeout(15000)});if(!res.ok){console.warn('R2 privacy inspection unavailable (HTTP '+res.status+'); verify this bucket in Cloudflare');return null;}const body=await res.json();return body.success?body.result:null;};
+ const [managed,custom]=await Promise.all([get('/managed'),get('/custom')]);
+ if(managed?.enabled===true||custom?.domains?.some(x=>x.enabled===true))throw Error('The isolated R2 bucket has direct public access. Disable public managed/custom domains before deploying the private Worker.');
+ if(managed?.enabled===false&&Array.isArray(custom?.domains)&&custom.domains.every(x=>x.enabled===false)){console.log('Verified isolated R2 direct public access disabled');return true;}
+ console.warn('R2 direct public access not fully verified; Worker downloads still require authorization.');
+ return false;
+}
+const r2PrivateVerified=await verifyR2Privacy();
 // Do not take over an existing legacy Worker mapping implicitly.
 if(Object.values(domains).some(Boolean)&&env.CLOUDFLARE_API_TOKEN&&env.CLOUDFLARE_ACCOUNT_ID){
  const existing=[];
@@ -119,9 +134,13 @@ await smoke(origins.frontend,'/afx/milky-glass.css?v=4',async r=>r.ok&&(r.header
 await smoke(origins.frontend,'/api/v1/health',async r=>r.ok&&(await r.json()).ok===true,'public DB health');
 await smoke(origins.frontend,'/owner-panel/',r=>r.status===404,'public owner route blocked');
 await smoke(origins.admin,'/owner-panel/',r=>r.status===303&&new URL(r.headers.get('location')||'/',origins.admin).href===origins.admin+'/owner-auth/login','owner password gate');
+await smoke(origins.admin,'/owner-workspace/',r=>r.status===303&&new URL(r.headers.get('location')||'/',origins.admin).href===origins.admin+'/owner-auth/login','owner workspace password gate');
+await smoke(origins.admin,'/owner-workspace/workspace.css',r=>r.status===303,'owner stylesheet protected');
+await smoke(origins.frontend,'/owner-workspace/',r=>r.status===404,'owner workspace excluded from public host');
+await smoke(origins.admin,'/api/models',r=>r.status===401,'anonymous owner API blocked');
 await smoke(origins.admin,'/owner-auth/login',async r=>r.ok&&(await r.text()).includes('name=password'),'owner login page');
 console.log('Public: '+origins.frontend+'\nOwner: '+origins.admin);
-const publicRelease={origin:origins.frontend,uiRelease,commit:env.GITHUB_SHA||null,verified:true};
+const publicRelease={origin:origins.frontend,uiRelease,commit:env.GITHUB_SHA||null,verified:true,r2PrivateVerified};
 await writeFile(path.join(gen,'public-release.json'),JSON.stringify(publicRelease,null,2)+'\n');
 if(env.GITHUB_STEP_SUMMARY)await writeFile(env.GITHUB_STEP_SUMMARY,'### Verified AethexFlow frontend\n\n- Public URL: '+origins.frontend+'\n- UI release: '+uiRelease+'\n- Public HTML and stylesheet smoke checks: passed\n',{flag:'a'});
 
