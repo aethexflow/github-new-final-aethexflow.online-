@@ -76,5 +76,17 @@ window.AFXModuleRegistry=Object.freeze([
     "name": "AI Tool Runner",
     "mode": "cloud",
     "version": "2.0.0"
+  },
+  {
+    "id": "video-dub",
+    "name": "Local Voice Studio",
+    "mode": "browser",
+    "version": "1.0.0"
+  },
+  {
+    "id": "aethi-hub",
+    "name": "Aethi Hub",
+    "mode": "hybrid",
+    "version": "1.0.0"
   }
 ]);

@@ -73,7 +73,8 @@ function tools(root,c){
  heading(root,'Tools','Practical utilities that work in your browser. Use existing studios for larger workflows.');
  const grid=el('div',undefined,'afx-page-grid');root.append(grid);
  const cards=[['PDF audit','Inspect document structure and extract text locally.','pdf-audit'],['YouTube audit','Review public metrics or import Studio analytics.','youtube-audit'],['File automation','Clean CSV, shift subtitles, convert images and plan file names.','automation'],['Video editor','Edit and export local video clips.','video-plan'],['Local Voice Studio','Device speech and authorized cloning.','video-dub'],['Dubbing Player','Synchronized audio and subtitle playback.','dubbing-player'],['Cloud Voice','Cloud speech and transcription.','voice-cloud']];
- for(const [title,desc,id] of cards){const available=['pdf-audit','youtube-audit','dubbing-player','voice-cloud'].includes(id)||c.blocks.some(b=>b.id===id);const box=panel(title,desc),open=btn(available?'Open tool':'Unavailable',()=>c.navigate(id));open.disabled=!available;box.append(open);grid.append(box);}
+ for(const [title,desc,id] of cards){const available=window.AFXModuleRegistry.some(b=>b.id===id)||c.blocks.some(b=>b.id===id);const box=panel(title,desc),open=btn(available?'Open tool':'Unavailable',()=>c.navigate(id));open.disabled=!available;box.append(open);grid.append(box);}
+ const files=panel('File Studio','Open, preview, edit and export local files and ZIP projects.');files.append(btn('Open File Studio',()=>window.AFX.openFiles()));grid.append(files);
  const text=panel('Text & JSON','Count words and characters, format or validate JSON.'),area=el('textarea');area.placeholder='Paste text or JSON';area.setAttribute('aria-label','Text or JSON');const note=status('Ready.');
  const format=btn('Format JSON',()=>{try{area.value=JSON.stringify(JSON.parse(area.value),null,2);note.textContent='Valid JSON.';}catch(e){note.textContent='Invalid JSON: '+e.message;}});
  const count=()=>{const v=area.value;note.textContent=v.length+' characters · '+(v.trim()?v.trim().split(/\s+/u).length:0)+' words · '+(v?v.split('\n').length:0)+' lines';};area.oninput=count;
@@ -84,7 +85,7 @@ function tools(root,c){
 function bots(root,c){
  heading(root,'Bots','Run existing automation workflows. Local utilities are separate from online tasks and desktop software.');
  const top=panel('Browser bots','CSV cleanup, subtitle offset, batch image converter and file naming planner are available through File automation.');
- const open=btn('Open local automation',()=>c.navigate('automation'),'btn');open.disabled=!c.blocks.some(b=>b.id==='automation');top.append(open);root.append(top);
+ const open=btn('Open local automation',()=>c.navigate('automation'),'btn');open.disabled=!(window.AFXModuleRegistry.some(b=>b.id==='automation')||c.blocks.some(b=>b.id==='automation'));top.append(open);root.append(top);
  const online=panel('Online bots','Website health, text digest, approved webhook relay and data cleanup.');
  root.append(online);
  if(!c.blocks.some(b=>b.id==='automation')||c.publicDisabled){online.append(el('p','Online automation is not enabled for this workspace. Local tools remain available.','st-muted'));return()=>{};}
