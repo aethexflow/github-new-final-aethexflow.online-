@@ -83,6 +83,12 @@ jobs:
           node-version: '24'
       - run: npm --prefix platform ci
       - run: node next-platform/deploy.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AethexFlow-public-release
+          path: next-platform/.generated/public-release.json
+          include-hidden-files: true
+          if-no-files-found: error
   build-aethi:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build_aethi))
     needs: check

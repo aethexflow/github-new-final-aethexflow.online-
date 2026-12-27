@@ -147,7 +147,16 @@ export default {
    if(!isOwner&&p==='/api/account/signup'&&cfg.AF_SIGNUP_ENABLED!=='true')return json({ok:false,error:'Account registration is disabled by owner'},403);
    if(!isOwner&&!browser&&!signed&&p.startsWith('/api/')&&!['/api/ui/schema','/api/models','/api/runtime/config','/api/account/me','/api/account/login','/api/account/signup','/api/account/recover','/api/aethi/enroll'].includes(p)&&!p.startsWith('/api/catalog')&&!p.startsWith('/api/software')&&!p.startsWith('/api/ui/')&&p!=='/api/aethi/releases/current')return json({ok:false,error:'Sign in required'},401);
    // An owner session on the public hostname is never accepted, including through guest credentials.
-   const response=await gateway.fetch(r,e);if(!isOwner)return response;const h=new Headers(response.headers);h.set('cache-control','no-store');h.set('x-frame-options','DENY');return new Response(response.body,{status:response.status,headers:h});
+   const response=await gateway.fetch(r,e);
+   // Isolated public documents and the service worker must revalidate across releases.
+   if(!isOwner){
+    const documentResponse=(response.headers.get('content-type')||'').toLowerCase().includes('text/html');
+    if(['GET','HEAD'].includes(r.method)&&(documentResponse||p==='/afx-sw.js')){
+     const h=new Headers(response.headers);h.set('cache-control','no-store, max-age=0');if(typeof base.UI_RELEASE==='string')h.set('x-afx-ui-release',base.UI_RELEASE);return new Response(response.body,{status:response.status,headers:h});
+    }
+    return response;
+   }
+   const h=new Headers(response.headers);h.set('cache-control','no-store');h.set('x-frame-options','DENY');return new Response(response.body,{status:response.status,headers:h});
   }catch(err){console.error('AethexFlow request failed',err instanceof Error?err.name:'Error');return json({ok:false,error:'Service unavailable'},503);}
  },
  async scheduled(event:any,env:any,ctx:any){const job=(gateway as any).scheduled;if(job)await job(event,{...env,...await settings(env)},ctx);}

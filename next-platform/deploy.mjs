@@ -30,6 +30,8 @@ function run(...args){const r=spawnSync(process.execPath,[wrangler,...args],{cwd
 
 await rm(gen,{recursive:true,force:true});await mkdir(gen,{recursive:true});
 const publicDir=path.join(root,'platform/gateway/public');
+const uiRelease=(await readFile(path.join(publicDir,'index.html'),'utf8')).match(/<meta name="afx-ui-release" content="([a-z0-9-]+)"/i)?.[1];
+if(!uiRelease)throw Error('Missing public UI release marker');
 await cp(publicDir,path.join(gen,'frontend-public'),{recursive:true});
 await cp(publicDir,path.join(gen,'admin-public'),{recursive:true});
 await mkdir(path.join(gen,'admin-public/owner-panel'),{recursive:true});
@@ -42,7 +44,7 @@ for(const [file,template] of [['sitemap.xml',sitemapTemplate],['robots.txt',robo
  const p=path.join(gen,'frontend-public',file);await writeFile(p,template(await readFile(p,'utf8')));
 }
 for(const role of ['frontend','admin']){
- const vars={ROLE:role,APP_VERSION:'2.8.0',NEXT_PUBLIC_URL:domains.frontend?'https://'+domains.frontend:''};
+ const vars={ROLE:role,UI_RELEASE:uiRelease,APP_VERSION:'2.8.0',NEXT_PUBLIC_URL:domains.frontend?'https://'+domains.frontend:''};
  const c={name:names[role],main:'../control.ts',compatibility_date:'2026-11-01',compatibility_flags:['nodejs_compat'],keep_vars:true,workers_dev:!domains[role],preview_urls:false,...(domains[role]?{routes:[{pattern:domains[role],custom_domain:true}]}:{}),assets:{directory:'./'+role+'-public',binding:'ASSETS',run_worker_first:true,not_found_handling:'single-page-application'},vars,d1_databases:[{binding:'DB',database_id:env.NEXT_D1_ID||'00000000-0000-4000-8000-000000000001',database_name:env.NEXT_D1_NAME||'aethexflow-next-check'}],kv_namespaces:[{binding:'BLOCK_CACHE',id:env.NEXT_KV_ID||'00000000000000000000000000000001'}],r2_buckets:[{binding:'ASSETS_BUCKET',bucket_name:env.NEXT_R2_BUCKET||'aethexflow-next-check'}],ai:{binding:'WORKERS_AI'},...(role==='frontend'?{triggers:{crons:['17 * * * *']}}:{})};
  if(env.NEXT_COMPATIBLE_SERVICE){if(!env.NEXT_COMPATIBLE_SERVICE.startsWith('aethexflow-next-'))throw Error('Use a separate compatible model service');c.services=[{binding:'COMPATIBLE_AI',service:env.NEXT_COMPATIBLE_SERVICE}];}
  if(mediaName)(c.services ||= []).push({binding:'BLOCK_MEDIA',service:mediaName});
@@ -112,9 +114,14 @@ async function smoke(origin,route,validate,label){
  }
  throw Error('Deployment commands completed, but live verification failed: '+label);
 }
+await smoke(origins.frontend,'/?ui='+encodeURIComponent(uiRelease),async r=>r.ok&&r.headers.get('x-afx-ui-release')===uiRelease&&(await r.text()).includes('name="afx-ui-release" content="'+uiRelease+'"'),'current Milky Glass UI');
+await smoke(origins.frontend,'/afx/milky-glass.css?v=2',async r=>r.ok&&(r.headers.get('content-type')||'').includes('text/css')&&(await r.text()).includes('--glass-bg:'),'Milky Glass stylesheet');
 await smoke(origins.frontend,'/api/v1/health',async r=>r.ok&&(await r.json()).ok===true,'public DB health');
 await smoke(origins.frontend,'/owner-panel/',r=>r.status===404,'public owner route blocked');
 await smoke(origins.admin,'/owner-panel/',r=>r.status===303&&new URL(r.headers.get('location')||'/',origins.admin).href===origins.admin+'/owner-auth/login','owner password gate');
 await smoke(origins.admin,'/owner-auth/login',async r=>r.ok&&(await r.text()).includes('name=password'),'owner login page');
 console.log('Public: '+origins.frontend+'\nOwner: '+origins.admin);
+const publicRelease={origin:origins.frontend,uiRelease,commit:env.GITHUB_SHA||null,verified:true};
+await writeFile(path.join(gen,'public-release.json'),JSON.stringify(publicRelease,null,2)+'\n');
+if(env.GITHUB_STEP_SUMMARY)await writeFile(env.GITHUB_STEP_SUMMARY,'### Verified AethexFlow frontend\n\n- Public URL: '+origins.frontend+'\n- UI release: '+uiRelease+'\n- Public HTML and stylesheet smoke checks: passed\n',{flag:'a'});
 
