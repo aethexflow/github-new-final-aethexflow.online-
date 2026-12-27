@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'online.aethexflow.app'
+    compileSdk 36
+    buildFeatures { buildConfig true }
+    defaultConfig {
+        applicationId 'online.aethexflow.app'
+        minSdk 26
+        targetSdk 36
+        versionCode 5
+        versionName '1.4.0'
+        def origin = System.getenv('AETHEXFLOW_PUBLIC_ORIGIN') ?: ''
+        buildConfigField 'String', 'PUBLIC_ORIGIN', groovy.json.JsonOutput.toJson(origin)
+    }
+    signingConfigs {
+        release {
+            if (System.getenv('KEYSTORE_PATH')) {
+                storeFile file(System.getenv('KEYSTORE_PATH'))
+                storePassword System.getenv('STORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS') ?: 'upload'
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (System.getenv('KEYSTORE_PATH')) signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies {
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}
